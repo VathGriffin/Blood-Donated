@@ -13,6 +13,7 @@ const messages = {
     },
     photoCard: { title: '1 donation', text: 'can save up to 3 lives' },
     step: 'Step {n}',
+    done: 'Done',
     bloodType: {
       title: 'Your Blood Type',
       subtitle: 'All blood types are needed — pick yours',
@@ -50,6 +51,7 @@ const messages = {
       subtitle: 'Optional — helps us know when you can donate next',
       lastDonation: 'Last Donation Date',
       lastDonationHint: 'Leave blank if this is your first donation',
+      tooSoon: 'That’s less than 3 months ago — you can donate again from {date}. You can still register now.',
       available: 'Available to donate',
       availableHint: 'I’m ready when contacted',
       notes: 'Additional Notes (Optional)',
@@ -124,6 +126,7 @@ const messages = {
     },
     photoCard: { title: 'ការបរិច្ចាគ ១ ដង', text: 'អាចជួយសង្គ្រោះជីវិតបានរហូតដល់ ៣ នាក់' },
     step: 'ជំហានទី {n}',
+    done: 'រួចរាល់',
     bloodType: {
       title: 'ក្រុមឈាមរបស់អ្នក',
       subtitle: 'គ្រប់ក្រុមឈាមសុទ្ធតែត្រូវការ — សូមជ្រើសរើសក្រុមឈាមរបស់អ្នក',
@@ -161,6 +164,7 @@ const messages = {
       subtitle: 'ស្រេចចិត្ត — ជួយយើងដឹងថាពេលណាអ្នកអាចបរិច្ចាគម្តងទៀត',
       lastDonation: 'កាលបរិច្ឆេទបរិច្ចាគចុងក្រោយ',
       lastDonationHint: 'ទុកចោលទទេ ប្រសិនបើនេះជាការបរិច្ចាគលើកដំបូងរបស់អ្នក',
+      tooSoon: 'នេះតិចជាង ៣ ខែមុន — អ្នកអាចបរិច្ចាគម្តងទៀតចាប់ពី {date}។ អ្នកនៅតែអាចចុះឈ្មោះឥឡូវនេះបាន។',
       available: 'អាចបរិច្ចាគបាន',
       availableHint: 'ខ្ញុំត្រៀមខ្លួនពេលមានការទាក់ទង',
       notes: 'កំណត់ចំណាំបន្ថែម (ស្រេចចិត្ត)',
@@ -235,6 +239,7 @@ const messages = {
     },
     photoCard: { title: '1 lần hiến máu', text: 'có thể cứu sống tới 3 người' },
     step: 'Bước {n}',
+    done: 'Hoàn tất',
     bloodType: {
       title: 'Nhóm máu của bạn',
       subtitle: 'Mọi nhóm máu đều cần — hãy chọn nhóm của bạn',
@@ -272,6 +277,7 @@ const messages = {
       subtitle: 'Không bắt buộc — giúp chúng tôi biết khi nào bạn có thể hiến lần tới',
       lastDonation: 'Ngày hiến máu gần nhất',
       lastDonationHint: 'Để trống nếu đây là lần hiến máu đầu tiên',
+      tooSoon: 'Chưa đủ 3 tháng — bạn có thể hiến lại từ {date}. Bạn vẫn có thể đăng ký ngay bây giờ.',
       available: 'Sẵn sàng hiến máu',
       availableHint: 'Tôi sẵn sàng khi được liên hệ',
       notes: 'Ghi chú thêm (không bắt buộc)',

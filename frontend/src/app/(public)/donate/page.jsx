@@ -24,10 +24,12 @@ import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
 import BadgeOutlinedIcon from "@mui/icons-material/BadgeOutlined";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import Panel from "../appointments/_components/Panel";
 import { NeedHelp } from "../appointments/_components/SidePanels";
-import { BLOOD_TYPES, C } from "../appointments/_components/booking";
-import { localToday } from "@/lib/format";
+import { BLOOD_TYPES, C, radioKeyDown } from "../appointments/_components/booking";
+import { formatDate, localToday } from "@/lib/format";
 import { useUserAuth } from "@/store/UserAuthContext";
 import { useI18n } from "@/i18n/I18nProvider";
 
@@ -55,6 +57,22 @@ const PHOTO_MB = MAX_PHOTO_SIZE / (1024 * 1024);
 
 const fieldSx = { "& .MuiOutlinedInput-root": { borderRadius: "10px" } };
 
+// Required fields in page order; the first one with a problem gets focus on submit.
+const FIELD_ORDER = ["bloodType", "fullName", "email", "phone", "location", "eligibility"];
+const FOCUS_ID = {
+  bloodType: "donate-bloodType", fullName: "donate-fullName", email: "donate-email",
+  phone: "donate-phone", location: "donate-location", eligibility: "donate-eligibility",
+};
+
+// The date someone who last gave on `iso` ("YYYY-MM-DD") may give again: 3 months later,
+// matching the eligibility rule shown in step 4. Null when that date has already passed.
+const nextEligibleDate = (iso) => {
+  if (!iso) return null;
+  const [y, m, d] = iso.split("-").map(Number);
+  const next = new Date(y, m - 1 + 3, d);
+  return next > new Date() ? next : null;
+};
+
 const DonateBlood = () => {
   const isDark = useTheme().palette.mode === "dark";
   const border = isDark ? "#334155" : C.border;
@@ -66,7 +84,9 @@ const DonateBlood = () => {
     fullName: "", email: "", phone: "", location: "", lastDonation: "", notes: "", available: true,
   });
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(""); // server / network problems only
+  const [errors, setErrors] = useState({}); // per-field validation messages
+  const bloodTypeRefs = useRef([]);
   const [eligibilityAck, setEligibilityAck] = useState(false);
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(null);
@@ -88,11 +108,18 @@ const DonateBlood = () => {
     if (user.bloodType) setBloodType((prev) => prev || user.bloodType);
   }, [isAuth, user?.email, user?.fullName, user?.phone, user?.bloodType]);
 
+  const clearError = (name) => {
+    setErrors((prev) => (prev[name] ? { ...prev, [name]: undefined } : prev));
+    setError("");
+  };
+
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setFormData((prev) => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
-    setError("");
+    clearError(name);
   };
+
+  const pickBloodType = (bt) => { setBloodType(bt); clearError("bloodType"); };
 
   const handlePhotoChange = (e) => {
     const file = e.target.files[0];
@@ -127,21 +154,45 @@ const DonateBlood = () => {
     if (photoInputRef.current) photoInputRef.current.value = "";
   };
 
-  const validate = () => {
-    if (!bloodType) return t("donate.errors.bloodType");
-    if (!formData.fullName.trim()) return t("donate.errors.fullName");
-    if (!/\S+@\S+\.\S+/.test(formData.email.trim())) return t("donate.errors.email");
-    if (!formData.phone.trim()) return t("donate.errors.phone");
-    if (!PHONE_RE.test(formData.phone.replace(/[\s-]/g, ""))) return t("donate.errors.phoneFormat");
-    if (!formData.location.trim()) return t("donate.errors.location");
-    if (!eligibilityAck) return t("donate.errors.eligibility");
-    return "";
+  // One message per field, so each problem shows next to the field it's about.
+  const checkField = (name) => {
+    switch (name) {
+      case "bloodType": return bloodType ? "" : t("donate.errors.bloodType");
+      case "fullName": return formData.fullName.trim() ? "" : t("donate.errors.fullName");
+      case "email": return /\S+@\S+\.\S+/.test(formData.email.trim()) ? "" : t("donate.errors.email");
+      case "phone":
+        if (!formData.phone.trim()) return t("donate.errors.phone");
+        return PHONE_RE.test(formData.phone.replace(/[\s-]/g, "")) ? "" : t("donate.errors.phoneFormat");
+      case "location": return formData.location.trim() ? "" : t("donate.errors.location");
+      case "eligibility": return eligibilityAck ? "" : t("donate.errors.eligibility");
+      default: return "";
+    }
+  };
+
+  // Format checks on leaving a field, but only once something was typed — an empty field
+  // isn't flagged until the visitor tries to submit.
+  const handleBlur = (e) => {
+    const { name, value } = e.target;
+    if (!value.trim()) return;
+    const message = checkField(name);
+    if (message) setErrors((prev) => ({ ...prev, [name]: message }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const problem = validate();
-    if (problem) { setError(problem); return; }
+    const found = {};
+    for (const name of FIELD_ORDER) {
+      const message = checkField(name);
+      if (message) found[name] = message;
+    }
+    setErrors(found);
+    const first = FIELD_ORDER.find((name) => found[name]);
+    if (first) {
+      const el = document.getElementById(FOCUS_ID[first]);
+      el?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      el?.focus?.({ preventScroll: true });
+      return;
+    }
     setError("");
     try {
       setLoading(true);
@@ -180,18 +231,32 @@ const DonateBlood = () => {
     eligibilityAck,
   ];
   const done = required.filter(Boolean).length;
+  const nextEligible = nextEligibleDate(formData.lastDonation);
 
   const cardSx = {
     bgcolor: "background.paper", borderRadius: "16px", p: { xs: 2, sm: 2.5 },
     border: `1px solid ${border}`,
     boxShadow: isDark ? "none" : "0 1px 2px rgba(15,23,42,0.04), 0 8px 24px rgba(15,23,42,0.04)",
   };
-  const stepBadge = (n) => (
+  // "Step n" until the section is filled in, then a green "Done" tick.
+  const stepBadge = (n, complete = false) => (
     <Box component="span" sx={{
       ml: 1, px: 1, py: 0.25, borderRadius: "999px", fontSize: "0.72rem", fontWeight: 700,
-      color: C.primary, bgcolor: softTile, verticalAlign: "middle",
-    }}>{t("donate.step", { n })}</Box>
+      display: "inline-flex", alignItems: "center", gap: 0.4, verticalAlign: "middle",
+      color: complete ? C.ok : C.primary,
+      bgcolor: complete ? (isDark ? "rgba(21,128,61,0.18)" : C.okSoft) : softTile,
+      transition: "all 0.2s ease",
+    }}>
+      {complete && <CheckCircleIcon aria-hidden="true" sx={{ fontSize: 14 }} />}
+      {complete ? t("donate.done") : t("donate.step", { n })}
+    </Box>
   );
+  const inlineError = (message, id) => message ? (
+    <Typography id={id} role="alert" sx={{ mt: 1.25, fontSize: "0.84rem", color: "error.main", display: "flex", alignItems: "flex-start", gap: 0.75 }}>
+      <ErrorOutlineIcon aria-hidden="true" sx={{ fontSize: 18, mt: "1px" }} />{message}
+    </Typography>
+  ) : null;
+  const tabbableType = Math.max(0, BLOOD_TYPES.indexOf(bloodType));
 
   return (
     <Box sx={{ bgcolor: isDark ? "#0B1220" : C.bg, pb: { xs: 6, md: 8 } }}>
@@ -288,25 +353,32 @@ const DonateBlood = () => {
             sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
 
             {/* 1. Blood type */}
-            <Panel icon={<BloodtypeIcon />} title={<>{t("donate.bloodType.title")}{stepBadge(1)}</>} subtitle={t("donate.bloodType.subtitle")}>
-              <Box role="radiogroup" aria-label={t("donate.bloodType.label")} sx={{
+            <Panel icon={<BloodtypeIcon />} title={<>{t("donate.bloodType.title")}{stepBadge(1, required[0])}</>} subtitle={t("donate.bloodType.subtitle")}>
+              <Box role="radiogroup" aria-label={t("donate.bloodType.label")} aria-required="true"
+                aria-invalid={!!errors.bloodType} aria-describedby={errors.bloodType ? "donate-bloodType-error" : undefined} sx={{
                 display: "grid", gridTemplateColumns: { xs: "repeat(4, 1fr)", md: "repeat(8, 1fr)" }, gap: 1.25,
               }}>
-                {BLOOD_TYPES.map((bt) => {
+                {BLOOD_TYPES.map((bt, i) => {
                   const selected = bloodType === bt;
                   return (
                     <Box key={bt} component="button" type="button" role="radio" aria-checked={selected}
-                      onClick={() => { setBloodType(bt); setError(""); }}
+                      id={i === tabbableType ? FOCUS_ID.bloodType : undefined}
+                      ref={(el) => { bloodTypeRefs.current[i] = el; }}
+                      tabIndex={i === tabbableType ? 0 : -1}
+                      onClick={() => pickBloodType(bt)}
+                      onKeyDown={(e) => radioKeyDown(e, i, BLOOD_TYPES.map((_, n) => ({ el: bloodTypeRefs.current[n] })),
+                        (n) => pickBloodType(BLOOD_TYPES[n]), 4)}
                       sx={{
                         position: "relative", py: { xs: 1.5, sm: 2 }, borderRadius: "12px", cursor: "pointer",
                         font: "inherit", fontWeight: 800, fontSize: { xs: "1.05rem", sm: "1.2rem" },
                         display: "flex", flexDirection: "column", alignItems: "center", gap: 0.5,
-                        border: `1.5px solid ${selected ? C.primary : border}`,
+                        border: `1.5px solid ${selected ? C.primary : errors.bloodType ? C.primary : border}`,
                         bgcolor: selected ? C.primary : "background.paper",
                         color: selected ? "#fff" : "text.primary",
                         boxShadow: selected ? `0 6px 18px ${C.ring}` : "none",
                         transition: "all 0.15s ease",
-                        "&:hover": { borderColor: C.primary, bgcolor: selected ? C.primary : softTile },
+                        "&:hover": { borderColor: C.primary, bgcolor: selected ? C.primary : softTile, transform: selected ? "none" : "translateY(-1px)" },
+                        "&:active": { transform: "scale(0.97)" },
                         "&:focus-visible": { outline: `3px solid ${C.ring}`, outlineOffset: 2 },
                       }}>
                       <WaterDropIcon aria-hidden="true" sx={{ fontSize: 20, color: selected ? "#fff" : C.primary }} />
@@ -320,10 +392,11 @@ const DonateBlood = () => {
                   ? <><CheckCircleIcon sx={{ fontSize: 18, color: C.ok }} aria-hidden="true" /><span><b>{bloodType}:</b> {t(`donate.bloodType.compat.${bloodType}`)}</span></>
                   : t("donate.bloodType.unsure")}
               </Typography>
+              {inlineError(errors.bloodType, "donate-bloodType-error")}
             </Panel>
 
             {/* 2. Personal details */}
-            <Panel icon={<PersonOutlineIcon />} title={<>{t("donate.details.title")}{stepBadge(2)}</>} subtitle={t("donate.details.subtitle")}>
+            <Panel icon={<PersonOutlineIcon />} title={<>{t("donate.details.title")}{stepBadge(2, required[1])}</>} subtitle={t("donate.details.subtitle")}>
               <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2.5, p: 1.5, borderRadius: "12px", border: `1px dashed ${isDark ? "#334155" : "#CBD5E1"}` }}>
                 <Avatar src={photoPreview || undefined} sx={{ width: 56, height: 56, bgcolor: softTile, color: C.primary }}>
                   <AddAPhotoIcon sx={{ fontSize: 24 }} />
@@ -348,23 +421,29 @@ const DonateBlood = () => {
               </Box>
 
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
-                <TextField fullWidth label={t("donate.details.fullName")} name="fullName" value={formData.fullName}
+                <TextField fullWidth id={FOCUS_ID.fullName} label={t("donate.details.fullName")} name="fullName" value={formData.fullName}
                   onChange={handleChange} required placeholder={t("donate.details.fullNamePlaceholder")} autoComplete="name"
+                  error={!!errors.fullName} helperText={errors.fullName}
                   sx={{ ...fieldSx, gridColumn: "1 / -1" }} />
-                <TextField fullWidth label={t("donate.details.email")} name="email" value={formData.email}
-                  onChange={handleChange} type="email" required placeholder="you@example.com" autoComplete="email" sx={fieldSx}
+                <TextField fullWidth id={FOCUS_ID.email} label={t("donate.details.email")} name="email" value={formData.email}
+                  onChange={handleChange} onBlur={handleBlur} type="email" required placeholder="you@example.com" autoComplete="email" sx={fieldSx}
                   slotProps={{ input: { readOnly: isAuth } }}
-                  helperText={isAuth ? t("donate.details.emailLinked") : undefined} />
-                <TextField fullWidth label={t("donate.details.phone")} name="phone" value={formData.phone}
-                  onChange={handleChange} type="tel" required placeholder="012 345 678" autoComplete="tel" sx={fieldSx} />
-                <TextField fullWidth label={t("donate.details.location")} name="location" value={formData.location}
-                  onChange={handleChange} required placeholder={t("donate.details.locationPlaceholder")}
+                  error={!!errors.email}
+                  helperText={errors.email || (isAuth ? t("donate.details.emailLinked") : undefined)} />
+                <TextField fullWidth id={FOCUS_ID.phone} label={t("donate.details.phone")} name="phone" value={formData.phone}
+                  onChange={handleChange} onBlur={handleBlur} type="tel" required placeholder="012 345 678" autoComplete="tel"
+                  slotProps={{ htmlInput: { inputMode: "tel" } }}
+                  error={!!errors.phone} helperText={errors.phone} sx={fieldSx} />
+                <TextField fullWidth id={FOCUS_ID.location} label={t("donate.details.location")} name="location" value={formData.location}
+                  onChange={handleChange} required placeholder={t("donate.details.locationPlaceholder")} autoComplete="address-level2"
+                  error={!!errors.location} helperText={errors.location}
+                  slotProps={{ input: { startAdornment: <PlaceOutlinedIcon aria-hidden="true" sx={{ color: "text.secondary", fontSize: 20, mr: 1 }} /> } }}
                   sx={{ ...fieldSx, gridColumn: "1 / -1" }} />
               </Box>
             </Panel>
 
             {/* 3. Donation history */}
-            <Panel icon={<HistoryIcon />} title={<>{t("donate.history.title")}{stepBadge(3)}</>} subtitle={t("donate.history.subtitle")}>
+            <Panel icon={<HistoryIcon />} title={<>{t("donate.history.title")}{stepBadge(3, !!formData.lastDonation)}</>} subtitle={t("donate.history.subtitle")}>
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
                 <TextField fullWidth label={t("donate.history.lastDonation")} name="lastDonation" type="date"
                   value={formData.lastDonation} onChange={handleChange}
@@ -384,6 +463,11 @@ const DonateBlood = () => {
                   <Switch checked={formData.available} onChange={handleChange} name="available" color="success"
                     inputProps={{ "aria-label": t("donate.history.available") }} />
                 </Box>
+                {nextEligible && (
+                  <Alert severity="info" icon={<InfoOutlinedIcon fontSize="inherit" />} sx={{ gridColumn: "1 / -1", borderRadius: "10px", py: 0.25 }}>
+                    {t("donate.history.tooSoon", { date: formatDate(nextEligible) })}
+                  </Alert>
+                )}
                 <TextField fullWidth label={t("donate.history.notes")} name="notes" value={formData.notes}
                   onChange={handleChange} multiline minRows={3}
                   placeholder={t("donate.history.notesPlaceholder")}
@@ -392,7 +476,7 @@ const DonateBlood = () => {
             </Panel>
 
             {/* 4. Eligibility + submit */}
-            <Panel icon={<FactCheckOutlinedIcon />} title={<>{t("donate.eligibility.title")}{stepBadge(4)}</>} subtitle={t("donate.eligibility.subtitle")}>
+            <Panel icon={<FactCheckOutlinedIcon />} title={<>{t("donate.eligibility.title")}{stepBadge(4, required[2])}</>} subtitle={t("donate.eligibility.subtitle")}>
               <Box component="ul" sx={{
                 listStyle: "none", m: 0, p: 0, display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.25,
               }}>
@@ -404,16 +488,18 @@ const DonateBlood = () => {
               </Box>
 
               <FormControlLabel
-                control={<Checkbox checked={eligibilityAck} onChange={(e) => { setEligibilityAck(e.target.checked); setError(""); }}
+                control={<Checkbox checked={eligibilityAck} onChange={(e) => { setEligibilityAck(e.target.checked); clearError("eligibility"); }}
+                  slotProps={{ input: { id: FOCUS_ID.eligibility, "aria-invalid": !!errors.eligibility, "aria-describedby": errors.eligibility ? "donate-eligibility-error" : undefined } }}
                   sx={{ color: C.primary, "&.Mui-checked": { color: C.primary } }} />}
                 label={<Typography sx={{ fontWeight: 600, fontSize: "0.92rem" }}>{t("donate.eligibility.confirm")}</Typography>}
                 sx={{
                   mt: 2, mx: 0, width: "100%", pr: 2, py: 0.5, borderRadius: "10px",
-                  border: `1px solid ${eligibilityAck ? C.primary : border}`,
+                  border: `1px solid ${eligibilityAck || errors.eligibility ? C.primary : border}`,
                   bgcolor: eligibilityAck ? (isDark ? "rgba(201,29,50,0.12)" : C.softer) : "transparent",
                   transition: "all 0.15s ease",
                 }}
               />
+              {inlineError(errors.eligibility, "donate-eligibility-error")}
 
               {error && (
                 <Alert severity="error" sx={{ mt: 2.5, borderRadius: "10px" }} onClose={() => setError("")}>
