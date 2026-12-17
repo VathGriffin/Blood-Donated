@@ -40,12 +40,14 @@ export default function HospitalInventory() {
 
   const headers = { Authorization: `Bearer ${token}` };
 
+  // Keyed on the hospital id alone, so a profile edit (a new `staff` object) doesn't refetch the list.
+  const hospitalId = staff?.hospitalId;
   const load = useCallback(() => {
-    if (!staff?.hospitalId) return;
-    axios.get(`${API_BASE}/api/inventory?hospital=${staff.hospitalId}`)
+    if (!hospitalId) return;
+    axios.get(`${API_BASE}/api/inventory?hospital=${hospitalId}`)
       .then((res) => setItems(res.data))
       .catch(() => setError(LOAD_FAILED));
-  }, [staff]);
+  }, [hospitalId]);
 
   useEffect(() => { load(); }, [load]);
 
