@@ -1,11 +1,10 @@
 const express = require('express');
-const path    = require('path');
-const fs      = require('fs');
 const router  = express.Router();
 const AboutSettings = require('./about.model');
 const { sanitizeSections, LIMITS } = require('./about.sections');
 const { requireRole } = require('../common/middleware/require-role');
 const { createImageUpload } = require('../common/upload');
+const { removeUpload } = require('../common/file-store');
 const { sendError } = require('../common/middleware/error-handler');
 const adminAuth = requireRole('admin');
 
@@ -16,11 +15,6 @@ const IMAGE_FIELDS = { creator: 'creatorPhoto', hero: 'heroImage', purpose: 'pur
 
 const upload = createImageUpload('about', (req) => req.params.slot);
 
-// Deletes an uploaded file by its stored name. basename() keeps a tampered value inside /uploads.
-const removeUpload = (photoPath) => {
-  if (!photoPath) return;
-  try { fs.unlinkSync(path.join(__dirname, '../../uploads', path.basename(photoPath))); } catch { /* already gone */ }
-};
 
 const payload = (settings) => ({
   creatorPhoto: settings?.creatorPhoto || null,
@@ -50,7 +44,7 @@ router.put('/', adminAuth, async (req, res) => {
   try {
     const sections = sanitizeSections(req.body.sections);
     const saved = await AboutSettings.findOneAndUpdate(
-      { key: KEY }, { sections }, { upsert: true, new: true }
+      { key: KEY }, { sections }, { upsert: true, returnDocument: 'after' }
     ).lean();
     res.json(payload(saved));
   } catch (err) {
@@ -67,7 +61,7 @@ router.post('/images/:slot', adminAuth, checkSlot, (req, res, next) => {
     const field = IMAGE_FIELDS[req.params.slot];
     const url = `/uploads/${req.file.filename}`;
     const previous = await AboutSettings.findOneAndUpdate(
-      { key: KEY }, { [field]: url }, { upsert: true, new: false }
+      { key: KEY }, { [field]: url }, { upsert: true, returnDocument: 'before' }
     ).lean();
     removeUpload(previous?.[field]);
     res.json({ [field]: url });
@@ -81,7 +75,7 @@ router.post('/images/:slot', adminAuth, checkSlot, (req, res, next) => {
 router.delete('/images/:slot', adminAuth, checkSlot, async (req, res) => {
   try {
     const field = IMAGE_FIELDS[req.params.slot];
-    const previous = await AboutSettings.findOneAndUpdate({ key: KEY }, { [field]: null }, { new: false }).lean();
+    const previous = await AboutSettings.findOneAndUpdate({ key: KEY }, { [field]: null }, { returnDocument: 'before' }).lean();
     removeUpload(previous?.[field]);
     res.json({ [field]: null });
   } catch (err) {

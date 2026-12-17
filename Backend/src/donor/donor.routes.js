@@ -1,14 +1,13 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
-const path = require('path');
-const fs = require('fs');
 const router = express.Router();
 const Donor = require('./donor.model');
-const { requireRole, optionalAuth } = require('../common/middleware/require-role');
+const { requireRole, optionalAuth, authenticate } = require('../common/middleware/require-role');
 const { computeEligibility } = require('../common/eligibility');
 const { createImageUpload } = require('../common/upload');
+const { removeUpload } = require('../common/file-store');
 const { sendError } = require('../common/middleware/error-handler');
-const { verifySessionToken } = require('../common/session');
+const { JWT_ALGORITHMS } = require('../common/session');
 const { liveUpload, liveUploadChecker } = require('../common/live-upload');
 
 const PUBLIC_FIELDS = 'fullName bloodType location available photo donationCount lastDonation createdAt';
@@ -21,13 +20,22 @@ const PHOTO_UPLOAD_TOKEN_TYPE = 'donor_photo_upload';
 const signPhotoUploadToken = (donorId) =>
   jwt.sign({ sub: donorId, type: PHOTO_UPLOAD_TOKEN_TYPE }, process.env.JWT_SECRET, { expiresIn: '15m' });
 
-const canUploadPhoto = (req, donorId) => {
+const isPhotoUploadToken = (token, donorId) => {
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: JWT_ALGORITHMS });
+    return decoded.type === PHOTO_UPLOAD_TOKEN_TYPE && String(decoded.sub) === String(donorId);
+  } catch {
+    return false;
+  }
+};
+
+// The upload token for this donor, or a signed-in staff member (checked like any staff request).
+const canUploadPhoto = async (req, donorId) => {
   const header = req.headers.authorization;
   if (!header || !header.startsWith('Bearer ')) return false;
+  if (isPhotoUploadToken(header.slice(7), donorId)) return true;
   try {
-    const decoded = verifySessionToken(header.slice(7));
-    if (isStaff({ auth: decoded })) return true;
-    return decoded.type === PHOTO_UPLOAD_TOKEN_TYPE && String(decoded.sub) === String(donorId);
+    return isStaff({ auth: await authenticate(header) });
   } catch {
     return false;
   }
@@ -94,7 +102,7 @@ router.patch('/me/availability', requireRole('donor'), async (req, res) => {
     const donor = await Donor.findOneAndUpdate(
       { email: req.user.email.toLowerCase().trim() },
       { available },
-      { new: true }
+      { returnDocument: 'after' }
     ).select('available');
     if (!donor) return res.status(404).json({ message: 'You are not registered as a donor yet.' });
     res.json({ available: donor.available });
@@ -141,7 +149,7 @@ router.post('/verify-qr', requireRole('admin', 'hospital_staff'), async (req, re
   if (!token) return res.status(400).json({ message: 'token is required' });
   let decoded;
   try {
-    decoded = jwt.verify(token, process.env.QR_JWT_SECRET);
+    decoded = jwt.verify(token, process.env.QR_JWT_SECRET, { algorithms: JWT_ALGORITHMS });
   } catch (err) {
     const reason = err.name === 'TokenExpiredError' ? 'expired' : 'invalid';
     return res.status(400).json({ valid: false, reason });
@@ -172,9 +180,15 @@ router.post('/verify-qr', requireRole('admin', 'hospital_staff'), async (req, re
   }
 });
 
+// The fields staff may edit. Anything else in the body (donationCount, donationHistory, photo,
+// timestamps …) is ignored, so the donation record can only change through check-ins.
+const EDITABLE_FIELDS = ['fullName', 'email', 'phone', 'bloodType', 'location', 'lastDonation', 'available'];
+
 router.put('/:id', requireRole('admin', 'hospital_staff'), async (req, res) => {
   try {
-    const updated = await Donor.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    const changes = Object.fromEntries(EDITABLE_FIELDS.filter((f) => f in req.body).map((f) => [f, req.body[f]]));
+    const updated = await Donor.findByIdAndUpdate(req.params.id, changes, { returnDocument: 'after', runValidators: true });
+    if (!updated) return res.status(404).json({ message: 'Donor not found.' });
     res.json(updated);
   } catch (err) {
     res.status(400).json({ message: err.message });
@@ -189,17 +203,16 @@ router.post('/:id/photo', (req, res, next) => {
 }, async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
-    if (!canUploadPhoto(req, req.params.id)) {
-      fs.rmSync(req.file.path, { force: true }); // already gone is fine — don't turn a 401/403 into a 500
+    if (!(await canUploadPhoto(req, req.params.id))) {
+      removeUpload(req.file.filename); // already gone is fine — don't turn a 401/403 into a 500
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const donor = await Donor.findById(req.params.id);
     if (!donor) return res.status(404).json({ message: 'Donor not found' });
     if (donor.photo) {
-      const old = path.join(__dirname, '../../uploads', path.basename(donor.photo));
-      if (fs.existsSync(old)) fs.unlinkSync(old);
+      removeUpload(donor.photo);
     }
-    res.json(await Donor.findByIdAndUpdate(req.params.id, { photo: `/uploads/${req.file.filename}` }, { new: true }));
+    res.json(await Donor.findByIdAndUpdate(req.params.id, { photo: `/uploads/${req.file.filename}` }, { returnDocument: 'after' }));
   } catch (err) {
     sendError(res, err, req);
   }
@@ -210,10 +223,9 @@ router.delete('/:id/photo', requireRole('admin'), async (req, res) => {
     const donor = await Donor.findById(req.params.id);
     if (!donor) return res.status(404).json({ message: 'Donor not found' });
     if (donor.photo) {
-      const filePath = path.join(__dirname, '../../uploads', path.basename(donor.photo));
-      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+      removeUpload(donor.photo);
     }
-    res.json(await Donor.findByIdAndUpdate(req.params.id, { photo: null }, { new: true }));
+    res.json(await Donor.findByIdAndUpdate(req.params.id, { photo: null }, { returnDocument: 'after' }));
   } catch (err) {
     sendError(res, err, req);
   }
@@ -224,8 +236,7 @@ router.delete('/:id', requireRole('admin'), async (req, res) => {
     const donor = await Donor.findByIdAndDelete(req.params.id);
     if (!donor) return res.status(404).json({ message: 'Donor not found' });
     if (donor.photo) {
-      const filePath = path.join(__dirname, '../../uploads', path.basename(donor.photo));
-      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+      removeUpload(donor.photo);
     }
     res.json({ message: 'Donor deleted', id: req.params.id });
   } catch (err) {

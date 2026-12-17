@@ -4,7 +4,6 @@ const compression  = require('compression');
 const cors         = require('cors');
 const morgan       = require('morgan');
 const rateLimit    = require('express-rate-limit');
-const path         = require('path');
 const fs           = require('fs');
 const mongoose     = require('mongoose');
 
@@ -43,7 +42,7 @@ if (process.env.TRUST_PROXY) {
 }
 
 // Ensure uploads directory exists
-const uploadsDir = path.join(__dirname, '../uploads');
+const { UPLOADS_DIR: uploadsDir, serveFromDb } = require('./common/file-store');
 if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
 
 // Security & compression
@@ -90,6 +89,8 @@ app.use((req, res, next) => {
 // Every upload gets a new unique filename (see common/upload.js), so a file never changes once
 // written and browsers can keep it for a year instead of re-downloading photos on every visit.
 app.use('/uploads', express.static(uploadsDir, { maxAge: '365d', immutable: true }));
+// A photo not on disk yet (fresh disk after a restart) is served from its database copy.
+app.use('/uploads', serveFromDb);
 
 // Health checks. Both answer 200 while the process is up, so a database outage doesn't make the host
 // restart the API in a loop; /health also reports whether MongoDB is connected.

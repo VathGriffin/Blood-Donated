@@ -62,8 +62,9 @@ describe('GET /api/appointments is no longer public', () => {
   });
 
   test('a staff token with no hospital cannot list everything', async () => {
+    // No such account, so the token is refused outright (the account is checked on every request).
     const orphan = signStaff({ _id: '64b0000000000000000000aa', email: 's@test.com', fullName: 'S', role: 'hospital_staff' });
-    expect((await request(app).get('/api/appointments').set(bearer(orphan))).status).toBe(403);
+    expect((await request(app).get('/api/appointments').set(bearer(orphan))).status).toBe(401);
   });
 
   test('an admin sees everything and can filter', async () => {
@@ -165,7 +166,7 @@ describe('GET /api/requests is no longer public', () => {
     expect((await request(app).get(`/api/requests?hospital=${hospitalB._id}`).set(bearer(token))).status).toBe(403);
     expect((await request(app).get(`/api/requests/${theirs._id}`).set(bearer(token))).status).toBe(404);
     const orphan = signStaff({ _id: '64b0000000000000000000aa', email: 's@test.com', fullName: 'S', role: 'hospital_staff' });
-    expect((await request(app).get('/api/requests').set(bearer(orphan))).status).toBe(403);
+    expect((await request(app).get('/api/requests').set(bearer(orphan))).status).toBe(401);
   });
 
   test('an admin sees everything and can filter', async () => {

@@ -130,7 +130,7 @@ describe('self-service password change', () => {
       .patch('/api/staff/me/password')
       .set('Authorization', `Bearer ${staffBToken}`)
       .send({ currentPassword: 'password123', newPassword: 'newSecurePass1' });
-    expect(res.status).toBe(404); // staffBToken's id doesn't exist as a real account
+    expect(res.status).toBe(401); // staffBToken's id isn't a real account, so the token is refused
 
     const reloaded = await StaffUser.findById(staffA._id);
     expect(await bcrypt.compare('password123', reloaded.password)).toBe(true);

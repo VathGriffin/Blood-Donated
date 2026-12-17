@@ -1,14 +1,13 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const path = require('path');
-const fs = require('fs');
 const router = express.Router();
 const StaffUser = require('./staff.model');
 const { requireRole } = require('../common/middleware/require-role');
 const { authLimiter } = require('../common/middleware/auth-limiter');
 const { sendError } = require('../common/middleware/error-handler');
 const { createImageUpload } = require('../common/upload');
+const { removeUpload } = require('../common/file-store');
 const { sessionClaims } = require('../common/session');
 const { PASSWORD_MIN, newPasswordError } = require('./password-rules');
 
@@ -79,7 +78,7 @@ router.patch('/me', requireRole('admin', 'hospital_staff'), async (req, res) => 
   const fullName = req.body.fullName?.trim();
   if (!fullName) return res.status(400).json({ message: 'fullName is required.' });
   try {
-    const staff = await StaffUser.findByIdAndUpdate(req.auth.id, { fullName }, { new: true }).select('-password');
+    const staff = await StaffUser.findByIdAndUpdate(req.auth.id, { fullName }, { returnDocument: 'after' }).select('-password');
     if (!staff) return res.status(404).json({ message: 'Account not found' });
     res.json(staffPayload(staff));
   } catch (err) {
@@ -87,13 +86,6 @@ router.patch('/me', requireRole('admin', 'hospital_staff'), async (req, res) => 
   }
 });
 
-// Deletes an uploaded file by the name stored on the account. basename() keeps a
-// tampered DB value from pointing outside the uploads folder.
-const removeUpload = (photoPath) => {
-  if (!photoPath) return;
-  const file = path.join(__dirname, '../../uploads', path.basename(photoPath));
-  try { fs.unlinkSync(file); } catch { /* already gone */ }
-};
 
 // Self-service: set the logged-in staff member's own profile photo (replaces the old one).
 router.post('/me/photo', requireRole('admin', 'hospital_staff'), (req, res, next) => {
@@ -107,7 +99,7 @@ router.post('/me/photo', requireRole('admin', 'hospital_staff'), (req, res, next
       return res.status(404).json({ message: 'Account not found' });
     }
     const staff = await StaffUser.findByIdAndUpdate(
-      req.auth.id, { photo: `/uploads/${req.file.filename}` }, { new: true }
+      req.auth.id, { photo: `/uploads/${req.file.filename}` }, { returnDocument: 'after' }
     ).select('-password');
     removeUpload(existing.photo);
     res.json(staffPayload(staff));
@@ -122,7 +114,7 @@ router.delete('/me/photo', requireRole('admin', 'hospital_staff'), async (req, r
   try {
     const existing = await StaffUser.findById(req.auth.id).select('photo').lean();
     if (!existing) return res.status(404).json({ message: 'Account not found' });
-    const staff = await StaffUser.findByIdAndUpdate(req.auth.id, { photo: null }, { new: true }).select('-password');
+    const staff = await StaffUser.findByIdAndUpdate(req.auth.id, { photo: null }, { returnDocument: 'after' }).select('-password');
     removeUpload(existing.photo);
     res.json(staffPayload(staff));
   } catch (err) {
@@ -202,7 +194,7 @@ router.patch('/:id', requireRole('admin'), async (req, res) => {
       if (passwordProblem) return res.status(400).json({ message: passwordProblem });
       update.password = await bcrypt.hash(req.body.password, 10);
     }
-    const staff = await StaffUser.findByIdAndUpdate(req.params.id, update, { new: true }).select('-password');
+    const staff = await StaffUser.findByIdAndUpdate(req.params.id, update, { returnDocument: 'after' }).select('-password');
     if (!staff) return res.status(404).json({ message: 'Staff account not found' });
     res.json(staffPayload(staff));
   } catch (err) {

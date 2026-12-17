@@ -1,7 +1,5 @@
 const express = require('express');
 const mongoose = require('mongoose');
-const path    = require('path');
-const fs      = require('fs');
 const { body, validationResult } = require('express-validator');
 const router  = express.Router();
 const BloodRequest = require('./blood-request.model');
@@ -11,6 +9,7 @@ const { requireRole, optionalAuth } = require('../common/middleware/require-role
 const { BLOOD_TYPES, BLOOD_COMPONENTS } = require('../common/blood-types');
 const { assertHospitalScope } = require('../common/middleware/assert-hospital-scope');
 const { createImageUpload } = require('../common/upload');
+const { removeUpload } = require('../common/file-store');
 const { sendError } = require('../common/middleware/error-handler');
 const { escapeRegex, findHospitalIdByName } = require('./link-hospital');
 
@@ -116,14 +115,13 @@ router.post('/:id/photo', requireRole('admin', 'hospital_staff'), (req, res, nex
     const request = await BloodRequest.findById(req.params.id);
     if (!request) return res.status(404).json({ error: 'Request not found' });
     if (!assertHospitalScope(req, request)) {
-      fs.rmSync(req.file.path, { force: true }); // already gone is fine — don't turn a 401/403 into a 500
+      removeUpload(req.file.filename); // already gone is fine — don't turn a 401/403 into a 500
       return res.status(403).json({ error: "Not your hospital's request" });
     }
     if (request.photo) {
-      const old = path.join(__dirname, '../../uploads', path.basename(request.photo));
-      if (fs.existsSync(old)) fs.unlinkSync(old);
+      removeUpload(request.photo);
     }
-    res.json(await BloodRequest.findByIdAndUpdate(req.params.id, { photo: `/uploads/${req.file.filename}` }, { new: true }));
+    res.json(await BloodRequest.findByIdAndUpdate(req.params.id, { photo: `/uploads/${req.file.filename}` }, { returnDocument: 'after' }));
   } catch (err) {
     sendError(res, err, req);
   }
@@ -191,7 +189,7 @@ router.patch('/:id/cancel', requireRole('donor'), async (req, res) => {
     const cancelled = await BloodRequest.findOneAndUpdate(
       { _id: req.params.id, userEmail: own, status: 'Pending' },
       { $set: { status: 'Cancelled', cancelledAt: new Date(), cancellationReason: reason.trim() } },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (cancelled) return res.json(cancelled);
 
@@ -236,10 +234,12 @@ router.patch('/:id/status', requireRole('admin', 'hospital_staff'), async (req, 
   }
 });
 
-// Fulfills an Approved request: atomically decrements the matching inventory pool
-// and only then flips the request to Fulfilled. Uses a conditional filter
-// (units >= unitsNeeded) instead of a multi-document transaction to stay race-safe
-// on a standalone MongoDB instance (mongodb-memory-server has no replica set by default).
+// Fulfills an Approved request and takes its units out of the matching inventory pool. Without a
+// multi-document transaction (a standalone MongoDB has none), each step is a conditional update:
+//   1. claim the request (Approved → Fulfilled) — a second click finds it no longer Approved, so
+//      the stock is never taken twice;
+//   2. take the units only if that many are in stock;
+//   3. if there weren't enough, put the request back to Approved.
 router.patch('/:id/fulfill', requireRole('admin', 'hospital_staff'), async (req, res) => {
   try {
     const request = await BloodRequest.findById(req.params.id);
@@ -249,19 +249,28 @@ router.patch('/:id/fulfill', requireRole('admin', 'hospital_staff'), async (req,
     if (request.status !== 'Approved')
       return res.status(400).json({ error: 'Only approved requests can be fulfilled' });
 
+    const fulfilledAt = new Date();
+    const claimed = await BloodRequest.findOneAndUpdate(
+      { _id: request._id, status: 'Approved' },
+      { $set: { status: 'Fulfilled', fulfilledAt, fulfilledBy: req.auth.id } },
+      { returnDocument: 'after' }
+    );
+    if (!claimed) return res.status(400).json({ error: 'Only approved requests can be fulfilled' });
+
     const updatedInventory = await Inventory.findOneAndUpdate(
       { bloodType: request.bloodType, hospital: request.hospital || null, units: { $gte: request.unitsNeeded } },
-      { $inc: { units: -request.unitsNeeded }, lastUpdated: new Date(), updatedBy: req.auth.email },
-      { new: true }
+      { $inc: { units: -request.unitsNeeded }, lastUpdated: fulfilledAt, updatedBy: req.auth.email },
+      { returnDocument: 'after' }
     );
-    if (!updatedInventory)
+    if (!updatedInventory) {
+      await BloodRequest.updateOne(
+        { _id: request._id, status: 'Fulfilled', fulfilledAt },
+        { $set: { status: 'Approved', fulfilledAt: null, fulfilledBy: null } }
+      );
       return res.status(409).json({ error: 'Insufficient inventory to fulfill this request' });
+    }
 
-    request.status = 'Fulfilled';
-    request.fulfilledAt = new Date();
-    request.fulfilledBy = req.auth.id;
-    await request.save();
-    res.json(request);
+    res.json(claimed);
   } catch (err) {
     sendError(res, err, req);
   }
@@ -321,7 +330,7 @@ router.put('/:id', requireRole('admin', 'hospital_staff'), validateEdit, async (
     delete changes.hospital;
     if (typeof changes.hospitalName === 'string' && !req.staff)
       changes.hospital = await findHospitalIdByName(changes.hospitalName);
-    const updated = await BloodRequest.findByIdAndUpdate(req.params.id, { $set: changes }, { new: true, runValidators: true });
+    const updated = await BloodRequest.findByIdAndUpdate(req.params.id, { $set: changes }, { returnDocument: 'after', runValidators: true });
     res.json(updated);
   } catch (err) {
     res.status(400).json({ error: err.message });

@@ -2,12 +2,11 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const axios = require('axios');
-const path = require('path');
-const fs = require('fs');
 const router = express.Router();
 const User = require('./user.model');
 const { requireRole } = require('../common/middleware/require-role');
 const { createImageUpload } = require('../common/upload');
+const { removeUpload } = require('../common/file-store');
 const { authLimiter } = require('../common/middleware/auth-limiter');
 const { sendError } = require('../common/middleware/error-handler');
 const { BLOOD_TYPES } = require('../common/blood-types');
@@ -100,8 +99,11 @@ router.post('/google', async (req, res) => {
     const { data: profile } = await axios.get('https://www.googleapis.com/oauth2/v3/userinfo', {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
-    const { sub: googleId, email, name } = profile;
+    const { sub: googleId, email, name, email_verified: emailVerified } = profile;
     if (!email) return res.status(400).json({ message: 'Could not retrieve email from Google.' });
+    // An existing account is matched by email, so only an address Google has verified may sign in.
+    if (emailVerified !== true && emailVerified !== 'true')
+      return res.status(401).json({ message: 'Your Google email address is not verified.' });
     let user = await User.findOne({ email: email.toLowerCase() });
     if (user) {
       if (!user.googleId) { user.googleId = googleId; await user.save(); }
@@ -155,7 +157,7 @@ router.put('/profile', userAuth, async (req, res) => {
     const update = {};
     if (fullName?.trim()) update.fullName = fullName.trim();
     if (phone !== undefined) update.phone = String(phone).trim();
-    const user = await User.findByIdAndUpdate(req.user.id, update, { new: true }).select('-password').lean();
+    const user = await User.findByIdAndUpdate(req.user.id, update, { returnDocument: 'after' }).select('-password').lean();
     if (!user) return res.status(404).json({ message: 'User not found' });
     res.json(userPayload(user));
   } catch (err) {
@@ -173,13 +175,12 @@ router.post('/photo', userAuth, (req, res, next) => {
     if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
     const existing = await User.findById(req.user.id).select('photo').lean();
     if (existing?.photo) {
-      const oldPath = path.join(__dirname, '../../uploads', path.basename(existing.photo));
-      if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+      removeUpload(existing.photo);
     }
     const user = await User.findByIdAndUpdate(
       req.user.id,
       { photo: `/uploads/${req.file.filename}` },
-      { new: true }
+      { returnDocument: 'after' }
     ).select('-password').lean();
     if (!user) return res.status(404).json({ message: 'User not found' });
     res.json(userPayload(user));

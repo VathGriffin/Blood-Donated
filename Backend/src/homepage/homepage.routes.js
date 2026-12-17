@@ -1,10 +1,9 @@
 const express = require('express');
-const path    = require('path');
-const fs      = require('fs');
 const router  = express.Router();
 const HomepageProfile = require('./homepage.model');
 const { requireRole } = require('../common/middleware/require-role');
 const { createImageUpload } = require('../common/upload');
+const { removeUpload } = require('../common/file-store');
 const { sendError } = require('../common/middleware/error-handler');
 const adminAuth = requireRole('admin');
 
@@ -124,7 +123,7 @@ router.put('/:id', adminAuth, async (req, res) => {
     if (req.body.donations !== undefined) update.donations = Number(req.body.donations) || 0;
     if (typeof req.body.visible === 'boolean') update.visible = req.body.visible;
 
-    const profile = await HomepageProfile.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
+    const profile = await HomepageProfile.findByIdAndUpdate(req.params.id, update, { returnDocument: 'after', runValidators: true });
     if (!profile) return res.status(404).json({ message: 'Profile not found' });
     res.json(profile);
   } catch (err) {
@@ -138,8 +137,7 @@ router.delete('/:id', adminAuth, async (req, res) => {
     const profile = await HomepageProfile.findById(req.params.id);
     if (!profile) return res.status(404).json({ message: 'Profile not found' });
     if (profile.photo && !profile.photo.startsWith('http')) {
-      const filePath = path.join(__dirname, '../../uploads', path.basename(profile.photo));
-      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+      removeUpload(profile.photo);
     }
     await HomepageProfile.findByIdAndDelete(req.params.id);
     res.json({ message: 'Profile deleted', id: req.params.id });
@@ -161,13 +159,12 @@ router.post('/:id/photo', adminAuth, (req, res, next) => {
     if (!profile) return res.status(404).json({ message: 'Profile not found' });
     // Delete old local file if any
     if (profile.photo && !profile.photo.startsWith('http')) {
-      const old = path.join(__dirname, '../../uploads', path.basename(profile.photo));
-      if (fs.existsSync(old)) fs.unlinkSync(old);
+      removeUpload(profile.photo);
     }
     const updated = await HomepageProfile.findByIdAndUpdate(
       req.params.id,
       { photo: `/uploads/${req.file.filename}` },
-      { new: true }
+      { returnDocument: 'after' }
     );
     res.json(updated);
   } catch (err) {
@@ -181,10 +178,9 @@ router.delete('/:id/photo', adminAuth, async (req, res) => {
     const profile = await HomepageProfile.findById(req.params.id);
     if (!profile) return res.status(404).json({ message: 'Profile not found' });
     if (profile.photo && !profile.photo.startsWith('http')) {
-      const filePath = path.join(__dirname, '../../uploads', path.basename(profile.photo));
-      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+      removeUpload(profile.photo);
     }
-    const updated = await HomepageProfile.findByIdAndUpdate(req.params.id, { photo: null }, { new: true });
+    const updated = await HomepageProfile.findByIdAndUpdate(req.params.id, { photo: null }, { returnDocument: 'after' });
     res.json(updated);
   } catch (err) {
     sendError(res, err, req);

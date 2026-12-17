@@ -188,27 +188,30 @@ router.patch('/:id/check-in', requireRole('admin', 'hospital_staff'), async (req
     if (!appt) return res.status(404).json({ error: 'Appointment not found' });
     if (!assertHospitalScope(req, appt))
       return res.status(403).json({ error: "Not your hospital's appointment" });
-    if (appt.status === 'CheckedIn')
-      return res.status(400).json({ error: 'Appointment already checked in' });
+    const alreadyCheckedIn = () => res.status(400).json({ error: 'Appointment already checked in' });
+    if (appt.status === 'CheckedIn') return alreadyCheckedIn();
+
+    // Claim the check-in in one atomic step, so a double scan or double click records the
+    // donation once: only the request whose update matched a not-yet-checked-in appointment goes on.
+    const checkedInAt = new Date();
+    const claimed = await Appointment.updateOne(
+      { _id: appt._id, status: { $ne: 'CheckedIn' } },
+      { $set: { status: 'CheckedIn', checkedInAt, checkedInBy: req.auth.id } }
+    );
+    if (!claimed.modifiedCount) return alreadyCheckedIn();
 
     appt.status = 'CheckedIn';
-    appt.checkedInAt = new Date();
+    appt.checkedInAt = checkedInAt;
     appt.checkedInBy = req.auth.id;
-    closePendingRequests(appt, 'Closed because the donor checked in.', appt.checkedInAt);
+    closePendingRequests(appt, 'Closed because the donor checked in.', checkedInAt);
     await appt.save();
 
-    const donor = await Donor.findOne({ email: appt.email.toLowerCase() });
-    if (donor) {
-      donor.donationCount = (donor.donationCount || 0) + 1;
-      donor.lastDonation = appt.checkedInAt;
-      donor.donationHistory.push({
-        date: appt.checkedInAt,
-        location: appt.location,
-        units: 1,
-        notes: 'Checked in via appointment',
-      });
-      await donor.save();
-    }
+    // One atomic update, so concurrent check-ins of the same donor never lose a count.
+    await Donor.updateOne({ email: appt.email.toLowerCase() }, {
+      $inc: { donationCount: 1 },
+      $set: { lastDonation: checkedInAt },
+      $push: { donationHistory: { date: checkedInAt, location: appt.location, units: 1, notes: 'Checked in via appointment' } },
+    });
 
     res.json(appt);
   } catch (err) {
@@ -290,7 +293,7 @@ router.patch('/:id/schedule', donorAuth, async (req, res) => {
           decisionNote: 'Applied immediately because the hospital had not confirmed the appointment yet.',
         } },
       },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (!updated) return res.status(409).json({ error: 'This appointment changed while you were editing it. Please reload and try again.' });
     res.json(updated);
@@ -326,7 +329,7 @@ router.post('/:id/reschedule-requests', donorAuth, async (req, res) => {
       { $push: { rescheduleRequests: {
         fromDate: appt.date, fromTime: appt.time, toDate: date, toTime: time, reason, status: 'Pending', requestedAt: new Date(),
       } } },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (!updated) {
       const fresh = await Appointment.findById(appt._id).lean();
@@ -354,7 +357,7 @@ router.delete('/:id/reschedule-requests/:requestId', donorAuth, async (req, res)
         'rescheduleRequests.$.reviewedAt': new Date(),
         'rescheduleRequests.$.decisionNote': 'Withdrawn by the donor.',
       } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!updated) return res.status(409).json({ error: 'This request has already been answered or withdrawn.' });
     res.json(updated);
@@ -381,7 +384,7 @@ router.post('/:id/cancel', donorAuth, async (req, res) => {
         'rescheduleRequests.$[open].reviewedAt': now,
         'rescheduleRequests.$[open].decisionNote': 'Closed because the donor cancelled the appointment.',
       } },
-      { new: true, arrayFilters: [{ 'open.status': 'Pending' }] }
+      { returnDocument: 'after', arrayFilters: [{ 'open.status': 'Pending' }] }
     );
     if (!updated) return res.status(409).json({ error: 'This appointment can no longer be cancelled. Please reload.' });
     res.json(updated);
@@ -439,7 +442,7 @@ router.patch('/:id/reschedule-requests/:requestId', requireRole('admin', 'hospit
       update = { $set: { 'rescheduleRequests.$.status': 'Rejected', ...reviewer } };
     }
 
-    const updated = await Appointment.findOneAndUpdate(stillOpen, update, { new: true, runValidators: true });
+    const updated = await Appointment.findOneAndUpdate(stillOpen, update, { returnDocument: 'after', runValidators: true });
     if (!updated) return res.status(409).json({ error: 'This appointment changed in the meantime. Please reload and try again.' });
     res.json(updated);
   } catch (err) {

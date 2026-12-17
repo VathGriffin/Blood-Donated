@@ -23,20 +23,20 @@ feature is one folder in `Backend/src/` holding its database model (`*.model.js`
 | **AI chatbot** | `Backend/src/chatbot/chat.routes.js` (Gemini call), `chat.prompt.js` (instructions) | `frontend/src/components/chat/ChatBot.jsx`, page `app/(public)/assistant/`, `lib/chat-client.js` | `chat.test.js`, `chat-assistant.test.js` |
 | Chatbot offline fallback (no AI) | — | `frontend/src/lib/chatbot-kb.js` (rule-based answers in EN / KM / VI) | — |
 | **Chatbot evaluation** (thesis results) | `Backend/src/evaluation/` — run `node src/evaluation/runEval.js` | — | dataset `evaluation/questions.json`, guide `evaluation/README.md` |
-| Login, JWT, roles (RBAC) | `Backend/src/common/session.js`, `common/middleware/require-role.js`, `assert-hospital-scope.js` | `frontend/src/store/AuthContext.jsx` (staff), `UserAuthContext.jsx` (donors) | `auth.test.js`, `rbac.test.js`, `admin-session.test.js` |
+| Login, JWT, roles (RBAC) | `Backend/src/common/session.js`, `common/middleware/require-role.js`, `assert-hospital-scope.js` | `frontend/src/store/AuthContext.jsx` (staff), `UserAuthContext.jsx` (donors) | `auth.test.js`, `rbac.test.js`, `admin-session.test.js`, `session-hardening.test.js` |
 | Donor accounts | `Backend/src/users/` | `app/(auth)/login`, `app/(auth)/register`, `app/(donor)/profile` | `auth.test.js` |
 | Donor registration & directory | `Backend/src/donor/` | `app/(public)/donate`, `app/(public)/donors` | `donor.test.js` |
 | QR donor card & check-in | `Backend/src/donor/donor.routes.js` (`/qr-token`, `/verify-qr`) | `app/(donor)/qr-card`, `app/dashboard/hospital/scan` | `donor.test.js` |
 | Blood requests | `Backend/src/requests/` | `app/(public)/requests`, `app/dashboard/admin/requests`, `app/dashboard/hospital/requests` | `requests.test.js`, `request-cancel.test.js` |
 | Appointments | `Backend/src/appointments/` | `app/(public)/appointments`, `app/dashboard/*/appointments` | `appointments.test.js` |
-| Blood inventory | `Backend/src/inventory/`, thresholds in `common/stock-status.js` | `app/dashboard/admin/inventory`, `app/dashboard/hospital/inventory` | `inventory.test.js` |
+| Blood inventory | `Backend/src/inventory/`, thresholds in `common/stock-status.js` | `app/dashboard/admin/inventory`, `app/dashboard/hospital/inventory` | `inventory.test.js`, `inventory-consistency.test.js` |
 | Hospitals & staff | `Backend/src/hospital/`, `Backend/src/staff/` | `app/dashboard/admin/hospitals`, `app/dashboard/hospital/profile` | `hospital.test.js`, `staff.test.js` |
 | Admin dashboard & analytics | `Backend/src/dashboard/stats.routes.js`, `Backend/src/analytics/` | `app/dashboard/admin/` (overview), `admin/analytics` | `stats.test.js`, `analytics.test.js` |
 | Hospital map | `Backend/src/nearby/nearby.routes.js` (OpenStreetMap lookup) | `app/(public)/map/` | `nearby.test.js` |
 | Messages & notifications | `Backend/src/notification/` (donor, admin and hospital-staff feeds) | `app/(donor)/notification`, `components/notifications/` | `message.test.js`, `notifications.test.js`, `admin-notifications.test.js`, `hospital-notifications.test.js` |
 | Contact form | `Backend/src/contact/` | `app/(public)/contact` | `contact.test.js` |
 | About page creator photo | `Backend/src/about/` (`/api/about`) | `app/(public)/about/_components/CreatorProfile.jsx`, admin `app/dashboard/admin/settings` → *About Page* | `about.test.js` |
-| Photo uploads | `Backend/src/common/upload.js` (JPG/PNG/WebP/GIF, 10 MB, unique filenames) | — | `staff-photo.test.js`, `hospital-image.test.js` |
+| Photo uploads | `Backend/src/common/upload.js` (JPG/PNG/WebP/GIF, 10 MB, unique filenames), `common/file-store.js` (copy kept in MongoDB so photos survive restarts) | — | `staff-photo.test.js`, `hospital-image.test.js`, `upload-persistence.test.js` |
 | Security (CORS, rate limits, input checks) | `Backend/src/app.js`, `common/cors.js`, `common/middleware/` | — | `cors.test.js`, `robustness.test.js`, `errors.test.js` |
 | Deployment | `render.yaml`, `Backend/server.js` | `frontend/vercel.json`, `frontend/next.config.js` | see [Deployment](#deployment) |
 
@@ -105,7 +105,7 @@ This project presents the design and development of an intelligent blood donatio
 ## Getting Started
 
 ### Prerequisites
-- Node.js >= 20
+- Node.js >= 20.19 (22 recommended)
 - MongoDB (local or Atlas)
 
 ### Configuration — two env files, one per app
@@ -330,12 +330,12 @@ Saving restarts the service. Then open the Vercel site with the browser's develo
 ### Things that do not persist on Render
 
 - **Uploaded photos** (donor, staff, hospital and About page images) are written to `Backend/uploads` on the
-  instance's disk. On Render that disk is **temporary**: it is wiped on every deploy and restart, and the
-  free plan also restarts after sleeping. The database keeps the `/uploads/…` path, so the image then shows
-  as missing. To keep uploads, either:
-  - use a paid instance and add a persistent disk (uncomment the `disk:` block in `render.yaml`,
-    mount path `/opt/render/project/src/Backend/uploads`), or
-  - move uploads to object storage (e.g. Cloudinary or S3). That is a code change and is not done yet.
+  instance's disk, which Render wipes on every deploy and restart (the free plan also restarts after
+  sleeping). Each upload is therefore also stored in MongoDB (GridFS bucket `uploads`). On startup the API
+  restores missing files from the database, and a photo requested before that finishes is served straight
+  from it, so photos survive restarts. Photos that were only on a disk (uploaded before this) are copied
+  into the database the next time the API starts with that disk. They count toward your Atlas storage
+  (the free tier has 512 MB; photos are at most 10 MB each).
 - **Everything else** — accounts, donors, requests, appointments, inventory, messages — is in MongoDB
   Atlas and survives restarts.
 - **Free plan sleep:** the API sleeps after ~15 minutes without traffic; the next request takes about a
@@ -363,7 +363,7 @@ Saving restarts the service. Then open the Vercel site with the browser's develo
 | Site calls `http://localhost:3001` / build log warns *NEXT_PUBLIC_API_URL is not set* | Set it on Vercel for that environment (Production **and** Preview) and redeploy. |
 | `429 Too many requests` for every user | `TRUST_PROXY` set to `0`/removed in production, so all visitors share one IP. Leave it unset (defaults to 1). |
 | Chat always shows the offline guide | `GEMINI_API_KEY` missing or invalid on Render; the API log shows the Gemini error. |
-| Uploaded photos disappear | Expected on Render's temporary disk — see *Things that do not persist*. |
+| Uploaded photos disappear | Photos uploaded before database storage existed, from a disk that was since wiped, can't be recovered — upload them again. New uploads are kept in MongoDB. |
 | Admin can't log in on a fresh database | `ADMIN_EMAIL` / `ADMIN_PASSWORD_HASH` missing at first start, or the hash isn't a bcrypt hash. Fix and restart. |
 | First request after a while takes ~1 minute | Free plan sleeping; upgrade the instance for always-on. |
 

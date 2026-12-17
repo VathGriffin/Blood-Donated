@@ -6,12 +6,14 @@ services:
     runtime: node
     rootDir: Backend
     plan: free                    # free instances sleep after ~15 min idle; upgrade for always-on
-    buildCommand: npm install
+    buildCommand: npm ci          # installs exactly what package-lock.json lists
     startCommand: npm start
     healthCheckPath: /health      # 200 while the process is up; also reports whether MongoDB is connected
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION         # the MongoDB driver and the HTML sanitizer need Node 20.19+; CI tests on 22
+        value: "22"
       # Dates like "today" (appointment days, reminders, the hospital feed) follow the
       # server clock — run it on Cambodia time rather than Render's default UTC.
       - key: TZ
@@ -34,9 +36,6 @@ services:
         sync: false
       # Optional tuning (add in the dashboard if needed): RATE_LIMIT_MAX (default 1500 per 15 min per IP),
       # TRUST_PROXY (default 1 in production — correct for Render). PORT is set by Render; don't add it.
-    # Uploaded photos are written to Backend/uploads. On the free plan that disk is wiped whenever the
-    # service restarts or sleeps. To keep them, use a paid plan and uncomment:
-    # disk:
-    #   name: uploads
-    #   mountPath: /opt/render/project/src/Backend/uploads
-    #   sizeGB: 1
+    # Uploaded photos are written to Backend/uploads and also stored in MongoDB (GridFS), so the
+    # temporary disk being wiped on a restart or deploy doesn't lose them: they are restored from the
+    # database on startup (see Backend/src/common/file-store.js). No persistent disk is needed.
