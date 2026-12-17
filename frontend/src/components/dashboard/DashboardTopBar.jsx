@@ -43,7 +43,7 @@ export default function DashboardTopBar({ role, profile, hospitalName, onMenuCli
         boxShadow: theme.custom.shadow.xs,
       }}
     >
-      <Toolbar sx={{ minHeight: `${theme.custom.layout.headerHeight}px !important`, px: { xs: 1.5, md: 3 }, gap: 1 }}>
+      <Toolbar sx={{ minHeight: `${theme.custom.layout.headerHeight}px !important`, px: { xs: 1, sm: 1.5, md: 3 }, gap: { xs: 0.5, sm: 1 } }}>
         <IconButton edge="start" onClick={onMenuClick} aria-label={t('common.openNavigation')} sx={{ display: { lg: 'none' }, color: 'text.primary' }}>
           <MenuIcon />
         </IconButton>
@@ -81,7 +81,8 @@ export default function DashboardTopBar({ role, profile, hospitalName, onMenuCli
         {role === ROLES.DONOR && <DonorNotifications size={40} />}
         {role === ROLES.HOSPITAL_STAFF && <HospitalNotifications />}
 
-        <LanguageSwitcher />
+        {/* Flag only on phones, so the page title keeps room to show. */}
+        <LanguageSwitcher labelDisplay={{ xs: 'none', sm: 'inline' }} />
 
         <Tooltip title={t(mode === 'dark' ? 'common.lightMode' : 'common.darkMode')}>
           <IconButton onClick={toggleColorMode} aria-label={t('common.toggleColorMode')} sx={{ color: 'text.secondary' }}>
