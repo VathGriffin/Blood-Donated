@@ -73,6 +73,7 @@ const LANGUAGES = { en: 'English', km: 'Khmer', vi: 'Vietnamese' };
 const KHMER = /[\u1780-\u17FF\u19E0-\u19FF]/;
 const VIETNAMESE = /[àáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ]/iu;
 const LATIN_WORD = /[a-z]{2,}/i;
+// The offline guide applies the same rule in the browser: replyLanguage in frontend/src/lib/chatbot-kb.js.
 
 /**
  * The language a message is written in: 'km' (Khmer script), 'vi' (Vietnamese letters),
@@ -90,8 +91,10 @@ function messageLanguage(text = '') {
 // (`lang`) only decides when the message gives nothing to go by.
 function replyLanguageLine(message, lang) {
   const written = messageLanguage(message);
-  if (written === 'km' || written === 'vi')
-    return `Reply language: ${LANGUAGES[written]} (the user's message is written in ${LANGUAGES[written]}). Write the whole reply in ${LANGUAGES[written]}.`;
+  if (written === 'km' || written === 'vi') {
+    const name = LANGUAGES[written];
+    return `Reply language: ${name} (the user's message is written in ${name}). Write the whole reply in ${name}.`;
+  }
   if (written === 'latin')
     return 'Reply language: English (the user\'s message is written in English). Write the whole reply in English — unless the message is clearly Vietnamese typed without accents (e.g. "hien mau o dau"), then reply in Vietnamese.';
   if (LANGUAGES[lang]) return `Reply language: ${LANGUAGES[lang]} (chosen in the chat). Write the whole reply in ${LANGUAGES[lang]}.`;
@@ -115,4 +118,4 @@ function buildContext({ auth, lang, message, now = new Date() } = {}) {
   return lines.join('\n');
 }
 
-module.exports = { STATIC_PROMPT, buildContext, messageLanguage };
+module.exports = { STATIC_PROMPT, buildContext };

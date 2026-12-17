@@ -1,10 +1,8 @@
 // Hospital inventory page: lists every blood type for the signed-in hospital, adjusts stock one
 // unit at a time, sets exact totals from the dialog, and filters by search text.
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { ThemeProvider } from '@mui/material/styles';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import axios from 'axios';
-import { buildTheme } from '@/lib/theme';
-import { I18nProvider } from '@/i18n/I18nProvider';
+import { renderWithProviders } from '@/test-utils';
 import HospitalInventory from './page';
 
 jest.mock('axios');
@@ -17,11 +15,7 @@ const ROWS = [
   { bloodType: 'A+', units: 5, minUnits: 10, status: 'critical', lastUpdated: '2026-12-01T00:00:00Z' },
 ];
 
-const renderInventory = () => render(
-  <ThemeProvider theme={buildTheme('light')}>
-    <I18nProvider initialLang="en"><HospitalInventory /></I18nProvider>
-  </ThemeProvider>,
-);
+const renderInventory = () => renderWithProviders(<HospitalInventory />, { lang: 'en' });
 
 // Renders and waits for the stock list to load (O+ shows 25 units).
 const renderPage = async () => {

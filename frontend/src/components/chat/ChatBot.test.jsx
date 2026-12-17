@@ -1,7 +1,6 @@
-import { render, screen, fireEvent, act, waitFor, within, cleanup } from '@testing-library/react';
-import { ThemeProvider } from '@mui/material/styles';
-import { buildTheme } from '@/lib/theme';
-import { I18nProvider, useI18n } from '@/i18n/I18nProvider';
+import { screen, fireEvent, act, waitFor, within, cleanup } from '@testing-library/react';
+import { useI18n } from '@/i18n/I18nProvider';
+import { renderWithProviders } from '@/test-utils';
 import { LANG_KEY, LOCALES } from '@/i18n/config';
 import { askAssistant } from '@/lib/chat-client';
 import { QUICK_ACTIONS } from '@/lib/chatbot-kb';
@@ -34,11 +33,7 @@ function SiteLanguage() {
 }
 
 // `lang` is the website language; the chat starts in `chat` (saved earlier) or its own default.
-const renderChat = (lang = 'en', { site = false } = {}) => render(
-  <ThemeProvider theme={buildTheme('light')}>
-    <I18nProvider initialLang={lang}>{site && <SiteLanguage />}<ChatBot /></I18nProvider>
-  </ThemeProvider>,
-);
+const renderChat = (lang = 'en', { site = false } = {}) => renderWithProviders(<>{site && <SiteLanguage />}<ChatBot /></>, { lang });
 
 async function openChat(lang = 'en', { site = false, chat } = {}) {
   if (chat) localStorage.setItem(CHAT_LANG_KEY, chat);

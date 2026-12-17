@@ -1,9 +1,8 @@
 const request = require('supertest');
 const app = require('../src/app');
-const { createAdmin, signDonor } = require('./helpers');
+const { bearer, createAdmin, signDonor } = require('./helpers');
 const { checkEnv } = require('../src/config/database');
 
-const bearer = (token) => ({ Authorization: `Bearer ${token}` });
 const donorToken = () => signDonor({ id: '64b000000000000000000001', email: 'me@test.com', fullName: 'Me' });
 const isClientError = (status) => status >= 400 && status < 500;
 

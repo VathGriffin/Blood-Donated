@@ -115,12 +115,10 @@ router.post('/:id/photo', requireRole('admin', 'hospital_staff'), (req, res, nex
     const request = await BloodRequest.findById(req.params.id);
     if (!request) return res.status(404).json({ error: 'Request not found' });
     if (!assertHospitalScope(req, request)) {
-      removeUpload(req.file.filename); // already gone is fine — don't turn a 401/403 into a 500
+      removeUpload(req.file.filename);
       return res.status(403).json({ error: "Not your hospital's request" });
     }
-    if (request.photo) {
-      removeUpload(request.photo);
-    }
+    removeUpload(request.photo);
     res.json(await BloodRequest.findByIdAndUpdate(req.params.id, { photo: `/uploads/${req.file.filename}` }, { returnDocument: 'after' }));
   } catch (err) {
     sendError(res, err, req);
@@ -246,9 +244,6 @@ router.patch('/:id/fulfill', requireRole('admin', 'hospital_staff'), async (req,
     if (!request) return res.status(404).json({ error: 'Request not found' });
     if (!assertHospitalScope(req, request))
       return res.status(403).json({ error: "Not your hospital's request" });
-    if (request.status !== 'Approved')
-      return res.status(400).json({ error: 'Only approved requests can be fulfilled' });
-
     const fulfilledAt = new Date();
     const claimed = await BloodRequest.findOneAndUpdate(
       { _id: request._id, status: 'Approved' },

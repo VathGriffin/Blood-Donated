@@ -174,9 +174,7 @@ router.post('/photo', userAuth, (req, res, next) => {
   try {
     if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
     const existing = await User.findById(req.user.id).select('photo').lean();
-    if (existing?.photo) {
-      removeUpload(existing.photo);
-    }
+    removeUpload(existing?.photo);
     const user = await User.findByIdAndUpdate(
       req.user.id,
       { photo: `/uploads/${req.file.filename}` },

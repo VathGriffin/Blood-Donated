@@ -56,6 +56,15 @@ const startup = connect().then(async () => {
   // connect() swallows a failed connection so the API can still serve /api/chat;
   // running the migration/seed against a dead connection would only add noise.
   if (mongoose.connection.readyState !== 1) return;
+  // The host's disk starts empty after a restart or deploy: bring uploaded photos back from the
+  // database, and store any that are only on disk (see src/common/file-store.js). It touches no
+  // other data, so it runs alongside the tasks below.
+  const uploads = syncUploads()
+    .then(({ restored, stored }) => {
+      if (restored) console.log(`🖼️  Restored ${restored} uploaded file(s) from the database`);
+      if (stored) console.log(`🖼️  Stored ${stored} uploaded file(s) in the database`);
+    })
+    .catch((err) => console.error('Syncing uploaded files failed:', err.message));
   await dropStaleInventoryIndex();
   await clearSeededInventory();
   // Requests filed before they were linked to a hospital never reached that hospital's dashboard.
@@ -63,14 +72,7 @@ const startup = connect().then(async () => {
     .then((n) => { if (n) console.log(`🔧 Linked ${n} blood request(s) to their hospital`); })
     .catch((err) => console.error('Linking blood requests to hospitals failed:', err.message));
   await seedAdmin().catch((err) => console.error('Admin seed failed:', err.message));
-  // The host's disk starts empty after a restart or deploy: bring uploaded photos back from the
-  // database, and store any that are only on disk (see src/common/file-store.js).
-  await syncUploads()
-    .then(({ restored, stored }) => {
-      if (restored) console.log(`🖼️  Restored ${restored} uploaded file(s) from the database`);
-      if (stored) console.log(`🖼️  Stored ${stored} uploaded file(s) in the database`);
-    })
-    .catch((err) => console.error('Syncing uploaded files failed:', err.message));
+  await uploads;
 });
 
 // Express 5 also invokes this callback with the error when listen fails, so skip the banner then

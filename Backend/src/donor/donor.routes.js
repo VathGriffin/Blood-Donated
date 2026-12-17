@@ -29,16 +29,15 @@ const isPhotoUploadToken = (token, donorId) => {
   }
 };
 
-// The upload token for this donor, or a signed-in staff member (checked like any staff request).
-const canUploadPhoto = async (req, donorId) => {
+// Lets through the upload token for this donor, or a signed-in staff member (checked like any staff
+// request). Runs before the upload, so a refused request never stores a file.
+const requirePhotoUploader = async (req, res, next) => {
   const header = req.headers.authorization;
-  if (!header || !header.startsWith('Bearer ')) return false;
-  if (isPhotoUploadToken(header.slice(7), donorId)) return true;
-  try {
-    return isStaff({ auth: await authenticate(header) });
-  } catch {
-    return false;
-  }
+  const token = header?.startsWith('Bearer ') ? header.slice(7) : null;
+  if (token && isPhotoUploadToken(token, req.params.id)) return next();
+  const auth = token && (await authenticate(header).catch(() => null));
+  if (isStaff({ auth })) return next();
+  res.status(401).json({ message: 'Unauthorized' });
 };
 
 const upload = createImageUpload('donor');
@@ -117,7 +116,7 @@ router.get('/:id', optionalAuth, async (req, res) => {
     if (!isStaff(req)) query.select(PUBLIC_FIELDS);
     const donor = await query.lean();
     if (!donor) return res.status(404).json({ message: 'Donor not found' });
-    res.json({ ...donor, photo: liveUpload(donor.photo) });
+    res.json({ ...donor, photo: await liveUpload(donor.photo) });
   } catch (err) {
     sendError(res, err, req);
   }
@@ -171,7 +170,7 @@ router.post('/verify-qr', requireRole('admin', 'hospital_staff'), async (req, re
         available: donor.available,
         lastDonation: donor.lastDonation,
         donationCount: donor.donationCount,
-        photo: liveUpload(donor.photo),
+        photo: await liveUpload(donor.photo),
       },
       eligibility: computeEligibility(donor.lastDonation),
     });
@@ -195,7 +194,7 @@ router.put('/:id', requireRole('admin', 'hospital_staff'), async (req, res) => {
   }
 });
 
-router.post('/:id/photo', (req, res, next) => {
+router.post('/:id/photo', requirePhotoUploader, (req, res, next) => {
   upload.single('photo')(req, res, (err) => {
     if (err) return res.status(400).json({ message: err.message });
     next();
@@ -203,15 +202,9 @@ router.post('/:id/photo', (req, res, next) => {
 }, async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
-    if (!(await canUploadPhoto(req, req.params.id))) {
-      removeUpload(req.file.filename); // already gone is fine — don't turn a 401/403 into a 500
-      return res.status(401).json({ message: 'Unauthorized' });
-    }
     const donor = await Donor.findById(req.params.id);
     if (!donor) return res.status(404).json({ message: 'Donor not found' });
-    if (donor.photo) {
-      removeUpload(donor.photo);
-    }
+    removeUpload(donor.photo);
     res.json(await Donor.findByIdAndUpdate(req.params.id, { photo: `/uploads/${req.file.filename}` }, { returnDocument: 'after' }));
   } catch (err) {
     sendError(res, err, req);
@@ -222,9 +215,7 @@ router.delete('/:id/photo', requireRole('admin'), async (req, res) => {
   try {
     const donor = await Donor.findById(req.params.id);
     if (!donor) return res.status(404).json({ message: 'Donor not found' });
-    if (donor.photo) {
-      removeUpload(donor.photo);
-    }
+    removeUpload(donor.photo);
     res.json(await Donor.findByIdAndUpdate(req.params.id, { photo: null }, { returnDocument: 'after' }));
   } catch (err) {
     sendError(res, err, req);
@@ -235,9 +226,7 @@ router.delete('/:id', requireRole('admin'), async (req, res) => {
   try {
     const donor = await Donor.findByIdAndDelete(req.params.id);
     if (!donor) return res.status(404).json({ message: 'Donor not found' });
-    if (donor.photo) {
-      removeUpload(donor.photo);
-    }
+    removeUpload(donor.photo);
     res.json({ message: 'Donor deleted', id: req.params.id });
   } catch (err) {
     sendError(res, err, req);

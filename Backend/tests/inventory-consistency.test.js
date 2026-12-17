@@ -6,9 +6,12 @@ const Inventory = require('../src/inventory/inventory.model');
 const BloodRequest = require('../src/requests/blood-request.model');
 const Appointment = require('../src/appointments/appointment.model');
 const Donor = require('../src/donor/donor.model');
-const { createAdmin, createHospital, createHospitalStaff } = require('./helpers');
+const { bearer, createDonor, createAdmin, createHospital, createHospitalStaff } = require('./helpers');
 
-const bearer = (token) => ({ Authorization: `Bearer ${token}` });
+const approvedRequest = (hospital, unitsNeeded) => BloodRequest.create({
+  hospitalName: hospital.name, hospital: hospital._id, patientName: 'P',
+  bloodType: 'O+', unitsNeeded, urgency: 'High', reason: 'surgery', status: 'Approved',
+});
 const times = (n, fn) => Promise.all(Array.from({ length: n }, fn));
 
 describe('inventory adjust', () => {
@@ -54,10 +57,7 @@ describe('fulfilling a request twice at once', () => {
     const hospital = await createHospital();
     await Inventory.create({ bloodType: 'O+', hospital: hospital._id, units: 10 });
     const { token } = await createHospitalStaff(hospital._id);
-    const req = await BloodRequest.create({
-      hospitalName: hospital.name, hospital: hospital._id, patientName: 'P',
-      bloodType: 'O+', unitsNeeded: 3, urgency: 'High', reason: 'surgery', status: 'Approved',
-    });
+    const req = await approvedRequest(hospital, 3);
     const results = await times(3, () => request(app).patch(`/api/requests/${req._id}/fulfill`).set(bearer(token)));
     expect(results.filter((r) => r.status === 200)).toHaveLength(1);
     expect((await Inventory.findOne({ hospital: hospital._id, bloodType: 'O+' })).units).toBe(7);
@@ -67,10 +67,7 @@ describe('fulfilling a request twice at once', () => {
     const hospital = await createHospital();
     await Inventory.create({ bloodType: 'O+', hospital: hospital._id, units: 1 });
     const { token } = await createHospitalStaff(hospital._id);
-    const req = await BloodRequest.create({
-      hospitalName: hospital.name, hospital: hospital._id, patientName: 'P',
-      bloodType: 'O+', unitsNeeded: 3, urgency: 'High', reason: 'surgery', status: 'Approved',
-    });
+    const req = await approvedRequest(hospital, 3);
     expect((await request(app).patch(`/api/requests/${req._id}/fulfill`).set(bearer(token))).status).toBe(409);
     const after = await BloodRequest.findById(req._id).lean();
     expect(after.status).toBe('Approved');
@@ -83,7 +80,7 @@ describe('checking in twice at once', () => {
   test('records the donation once', async () => {
     const hospital = await createHospital();
     const { token } = await createHospitalStaff(hospital._id);
-    await Donor.create({ fullName: 'D', email: 'd@test.com', phone: '0987654321', bloodType: 'B-', location: 'PP', donationCount: 2 });
+    await createDonor({ email: 'd@test.com', donationCount: 2 });
     const appt = await Appointment.create({
       fullName: 'D', email: 'd@test.com', phone: '0987654321', bloodType: 'B-',
       date: '2026-09-01', time: '10:00', location: hospital.name, hospital: hospital._id, status: 'Confirmed',

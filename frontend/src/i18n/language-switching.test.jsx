@@ -1,12 +1,11 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { ThemeProvider } from '@mui/material/styles';
-import { buildTheme } from '@/lib/theme';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { formatDate } from '@/lib/format';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import EligibilitySection from '@/app/(public)/_components/EligibilitySection';
 import HelpSection from '@/app/(public)/_components/HelpSection';
-import { I18nProvider, useI18n } from './I18nProvider';
+import { useI18n } from './I18nProvider';
+import { renderWithProviders } from '@/test-utils';
 import { LANG_KEY } from './config';
 import MESSAGES from './messages';
 
@@ -37,11 +36,7 @@ function Page() {
   );
 }
 
-const renderSite = (initialLang) => render(
-  <ThemeProvider theme={buildTheme('light')}>
-    <I18nProvider initialLang={initialLang}><Page /></I18nProvider>
-  </ThemeProvider>,
-);
+const renderSite = (initialLang) => renderWithProviders(<Page />, { lang: initialLang });
 
 // Picks a language from the navbar picker, as a visitor would.
 const pick = (name) => {

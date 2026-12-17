@@ -1,14 +1,13 @@
 // The reported bug: KH selected in the navbar, but /donate still in English. These tests render
 // the real Donate page (and the real donor sign-in) and walk through the reported scenarios.
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { ThemeProvider } from '@mui/material/styles';
-import { buildTheme } from '@/lib/theme';
 import { UserAuthProvider, useUserAuth } from '@/store/UserAuthContext';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import DonatePage from '@/app/(public)/donate/page';
 import ThankYouPage from '@/app/(public)/donate/thank-you/page';
-import { I18nProvider, useI18n } from './I18nProvider';
+import { useI18n } from './I18nProvider';
+import { withProviders } from '@/test-utils';
 import { LANG_KEY } from './config';
 import MESSAGES from './messages';
 
@@ -38,15 +37,12 @@ function LangProbe() {
   );
 }
 
-const site = (page, initialLang) => (
-  <ThemeProvider theme={buildTheme('light')}>
-    <I18nProvider initialLang={initialLang}>
-      <UserAuthProvider>
-        <LangProbe />
-        <div data-testid="page"><Header />{page}<Footer /></div>
-      </UserAuthProvider>
-    </I18nProvider>
-  </ThemeProvider>
+const site = (page, initialLang) => withProviders(
+  <UserAuthProvider>
+    <LangProbe />
+    <div data-testid="page"><Header />{page}<Footer /></div>
+  </UserAuthProvider>,
+  { lang: initialLang },
 );
 
 const pick = (name) => {

@@ -1,10 +1,8 @@
 // Donor registration form: problems show next to their own field, sections tick off as they're
 // filled in, and blood types can be picked with the arrow keys.
-import { fireEvent, render, screen } from '@testing-library/react';
-import { ThemeProvider } from '@mui/material/styles';
-import { buildTheme } from '@/lib/theme';
+import { fireEvent, screen } from '@testing-library/react';
+import { renderWithProviders } from '@/test-utils';
 import { UserAuthProvider } from '@/store/UserAuthContext';
-import { I18nProvider } from '@/i18n/I18nProvider';
 import { localToday } from '@/lib/format';
 import DonatePage from './page';
 
@@ -12,11 +10,7 @@ jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn(), repla
 // eslint-disable-next-line @next/next/no-img-element
 jest.mock('next/image', () => function Img() { return <img alt="" />; });
 
-const renderPage = () => render(
-  <ThemeProvider theme={buildTheme('light')}>
-    <I18nProvider initialLang="en"><UserAuthProvider><DonatePage /></UserAuthProvider></I18nProvider>
-  </ThemeProvider>,
-);
+const renderPage = () => renderWithProviders(<UserAuthProvider><DonatePage /></UserAuthProvider>, { lang: 'en' });
 const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Register as Donor' }));
 
 beforeEach(() => { localStorage.clear(); global.fetch = jest.fn(); });

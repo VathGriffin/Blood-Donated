@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { ThemeProvider } from '@mui/material/styles';
-import { buildTheme } from '@/lib/theme';
-import { I18nProvider } from '@/i18n/I18nProvider';
+import { withProviders } from '@/test-utils';
 import { ROLE_CONFIG, ROLES } from '@/lib/navigation';
 import AccountMenu, { activeHref } from './AccountMenu';
 
@@ -16,17 +14,16 @@ const account = { name: 'Dara Sok', email: 'dara@example.com', photo: null, role
 // The trigger and menu as the header wires them.
 function Harness({ onLogout = () => {}, mode = 'light' }) {
   const [anchor, setAnchor] = useState(null);
-  return (
-    <ThemeProvider theme={buildTheme(mode)}>
-      <I18nProvider initialLang="en">
+  return withProviders(
+    <>
       <button type="button" id="trigger" aria-haspopup="menu" aria-expanded={Boolean(anchor)}
         aria-controls={anchor ? 'menu' : undefined} onClick={(e) => setAnchor(e.currentTarget)}>
         Account
       </button>
       <AccountMenu id="menu" labelledBy="trigger" anchorEl={anchor} onClose={() => setAnchor(null)}
         account={account} items={items} onLogout={onLogout} />
-      </I18nProvider>
-    </ThemeProvider>
+    </>,
+    { lang: 'en', mode },
   );
 }
 

@@ -2,9 +2,14 @@
 // detection plus the offline rule-based fallback used when the AI backend is
 // unreachable or not configured (ANTHROPIC_API_KEY missing on the server).
 
+// Same letters as the backend's rule (Backend/src/chatbot/chat.prompt.js): Khmer and Khmer symbols,
+// and the letters only Vietnamese uses.
+const KHMER = /[\u1780-\u17FF\u19E0-\u19FF]/;
+const VIETNAMESE = /[àáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ]/iu;
+
 export function detectLanguage(text) {
-  if (/[ក-៿]/.test(text)) return 'km';
-  if (/[àáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ]/iu.test(text)) return 'vi';
+  if (KHMER.test(text)) return 'km';
+  if (VIETNAMESE.test(text)) return 'vi';
   return 'en';
 }
 
@@ -404,10 +409,6 @@ export const QUICK_ACTIONS = [
   { id: 'aftercare',   prompt: askOf('What to do after donating?') },
 ];
 
-// Short plain-ASCII tags ("hi", "cold", "time") must match as whole words: as substrings they hit
-// unrelated words — "hi" inside the Vietnamese "hiến" or the English "this" — and hijack the answer.
-const KHMER = /[ក-៿]/;
-
 // Khmer is often typed with spelling variants and optional spaces/zero-width spaces between words,
 // so both the question and Khmer tags are folded to one form before comparing:
 //   បរិច្ចាក / បរិចាគ / បរិចាក → បរិច្ចាគ (donate), ឱ្យ → ឲ្យ (give), subscript ្ត → ្ដ.
@@ -445,6 +446,8 @@ const fuzzyWord = (tagWord, inputWords) => {
   return inputWords.some((w) => Math.abs(w.length - tagWord.length) <= max && editDistance(w, tagWord) <= max);
 };
 
+// Short plain-ASCII tags ("hi", "cold", "time") must match as whole words: as substrings they hit
+// unrelated words — "hi" inside the Vietnamese "hiến" or the English "this" — and hijack the answer.
 const exactMatch = (text, tag) => {
   if (tag.length <= 4 && /^[a-z]+$/.test(tag)) return new RegExp(`\\b${tag}\\b`).test(text);
   return text.includes(tag);

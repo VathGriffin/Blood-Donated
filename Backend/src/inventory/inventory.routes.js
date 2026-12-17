@@ -86,19 +86,13 @@ router.get('/stats', async (req, res) => {
 });
 
 // The pool a write goes to: hospital staff always their own hospital; an admin the hospital in
-// the body (which must exist) or the central pool. Answers the request itself on a bad input
-// and returns null then.
-async function resolvePool(req, res) {
-  if (!BLOOD_TYPES.includes(req.params.bloodType)) {
-    res.status(400).json({ message: 'Invalid blood type' });
-    return null;
-  }
-  const hospital = req.staff ? req.staff.hospitalId : (req.body.hospital || null);
-  if (hospital && !req.staff && !(await Hospital.exists({ _id: hospital }))) {
-    res.status(404).json({ message: 'Hospital not found' });
-    return null;
-  }
-  return { bloodType: req.params.bloodType, hospital: hospital || null };
+// the body (which must exist) or the central pool. A bad input throws an error with its status.
+const badInput = (status, message) => Object.assign(new Error(message), { status });
+async function resolvePool(req) {
+  if (!BLOOD_TYPES.includes(req.params.bloodType)) throw badInput(400, 'Invalid blood type');
+  const hospital = (req.staff ? req.staff.hospitalId : req.body.hospital) || null;
+  if (hospital && !req.staff && !(await Hospital.exists({ _id: hospital }))) throw badInput(404, 'Hospital not found');
+  return { bloodType: req.params.bloodType, hospital };
 }
 
 const editorOf = (req) => req.admin?.email || req.staff?.email || 'admin';
@@ -128,8 +122,7 @@ router.put('/:bloodType',
     const errors = validationResult(req);
     if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
     try {
-      const pool = await resolvePool(req, res);
-      if (!pool) return;
+      const pool = await resolvePool(req);
       const updated = await Inventory.findOneAndUpdate(
         pool,
         { units: req.body.units, lastUpdated: new Date(), updatedBy: editorOf(req) },
@@ -137,7 +130,7 @@ router.put('/:bloodType',
       );
       res.json(updated);
     } catch (err) {
-      res.status(400).json({ message: err.message });
+      res.status(err.status || 400).json({ message: err.message });
     }
   }
 );
@@ -150,13 +143,12 @@ router.patch('/:bloodType/adjust',
     const errors = validationResult(req);
     if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
     try {
-      const pool = await resolvePool(req, res);
-      if (!pool) return;
+      const pool = await resolvePool(req);
       // A hospital starts with no rows, and the UI's "+" is how it begins tracking a blood
       // type — so a missing row is created (like PUT does) instead of returning 404.
       res.json(await adjustStock(pool, Number(req.body.delta), editorOf(req)));
     } catch (err) {
-      res.status(400).json({ message: err.message });
+      res.status(err.status || 400).json({ message: err.message });
     }
   }
 );

@@ -4,6 +4,7 @@ const request = require('supertest');
 const app = require('../src/app');
 const Donor = require('../src/donor/donor.model');
 const { liveUpload, liveUploadChecker } = require('../src/common/live-upload');
+const { saveUpload } = require('../src/common/file-store');
 
 const UPLOADS = path.join(__dirname, '../uploads');
 const KEPT = 'live-upload-test-kept.jpg';
@@ -14,8 +15,17 @@ afterAll(() => fs.rmSync(path.join(UPLOADS, KEPT), { force: true }));
 test('the list checker gives the same answers as the single-photo check', async () => {
   const photos = [`/uploads/${KEPT}`, '/uploads/live-upload-test-gone.jpg', 'https://example.com/a.jpg', null, '', 42];
   const check = await liveUploadChecker(photos);
-  expect(photos.map(check)).toEqual(photos.map(liveUpload));
+  expect(photos.map(check)).toEqual(await Promise.all(photos.map(liveUpload)));
   expect(photos.map(check)).toEqual([`/uploads/${KEPT}`, null, 'https://example.com/a.jpg', null, null, null]);
+});
+
+test('a photo stored only in the database still counts (a restarted server refilling its disk)', async () => {
+  const name = `live-upload-test-db-only-${Date.now()}.jpg`;
+  fs.writeFileSync(path.join(UPLOADS, name), 'x');
+  await saveUpload(name);
+  fs.rmSync(path.join(UPLOADS, name));
+  expect(await liveUpload(`/uploads/${name}`)).toBe(`/uploads/${name}`);
+  expect((await liveUploadChecker([`/uploads/${name}`]))(`/uploads/${name}`)).toBe(`/uploads/${name}`);
 });
 
 test('without any uploaded photos the folder is not read at all', async () => {

@@ -3,13 +3,12 @@ const app = require('../src/app');
 const Appointment = require('../src/appointments/appointment.model');
 const Hospital = require('../src/hospital/hospital.model');
 const BloodRequest = require('../src/requests/blood-request.model');
-const { createAdmin, createHospital, createHospitalStaff, signDonor, signStaff } = require('./helpers');
+const { bearer, createAdmin, createHospital, createHospitalStaff, signDonor, signStaff } = require('./helpers');
 
 const appt = (over = {}) => ({
   fullName: 'Sok Dara', email: 'dara@test.com', phone: '0912345678', bloodType: 'O+',
   date: '2027-01-01', time: '10:00 AM', location: 'Somewhere', ...over,
 });
-const bearer = (token) => ({ Authorization: `Bearer ${token}` });
 const donorToken = (email) => signDonor({ id: '64b000000000000000000001', email, fullName: 'Donor' });
 
 describe('GET /api/appointments is no longer public', () => {

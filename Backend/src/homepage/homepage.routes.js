@@ -136,9 +136,7 @@ router.delete('/:id', adminAuth, async (req, res) => {
   try {
     const profile = await HomepageProfile.findById(req.params.id);
     if (!profile) return res.status(404).json({ message: 'Profile not found' });
-    if (profile.photo && !profile.photo.startsWith('http')) {
-      removeUpload(profile.photo);
-    }
+    removeUpload(profile.photo); // external URLs are ignored
     await HomepageProfile.findByIdAndDelete(req.params.id);
     res.json({ message: 'Profile deleted', id: req.params.id });
   } catch (err) {
@@ -157,10 +155,7 @@ router.post('/:id/photo', adminAuth, (req, res, next) => {
     if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
     const profile = await HomepageProfile.findById(req.params.id);
     if (!profile) return res.status(404).json({ message: 'Profile not found' });
-    // Delete old local file if any
-    if (profile.photo && !profile.photo.startsWith('http')) {
-      removeUpload(profile.photo);
-    }
+    removeUpload(profile.photo); // external URLs are ignored
     const updated = await HomepageProfile.findByIdAndUpdate(
       req.params.id,
       { photo: `/uploads/${req.file.filename}` },
@@ -177,9 +172,7 @@ router.delete('/:id/photo', adminAuth, async (req, res) => {
   try {
     const profile = await HomepageProfile.findById(req.params.id);
     if (!profile) return res.status(404).json({ message: 'Profile not found' });
-    if (profile.photo && !profile.photo.startsWith('http')) {
-      removeUpload(profile.photo);
-    }
+    removeUpload(profile.photo); // external URLs are ignored
     const updated = await HomepageProfile.findByIdAndUpdate(req.params.id, { photo: null }, { returnDocument: 'after' });
     res.json(updated);
   } catch (err) {

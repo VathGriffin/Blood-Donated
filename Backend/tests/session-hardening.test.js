@@ -5,10 +5,7 @@ const jwt = require('jsonwebtoken');
 const app = require('../src/app');
 const StaffUser = require('../src/staff/staff.model');
 const Donor = require('../src/donor/donor.model');
-const { createAdmin, createHospital, createHospitalStaff } = require('./helpers');
-
-const bearer = (token) => ({ Authorization: `Bearer ${token}` });
-const donorBody = { fullName: 'Dara', email: 'dara@test.com', phone: '0912345678', bloodType: 'O+', location: 'Phnom Penh' };
+const { bearer, DONOR_FIELDS: donorBody, createDonor, createAdmin, createHospital, createHospitalStaff } = require('./helpers');
 
 describe('staff tokens follow the account', () => {
   test('a deleted staff member is signed out at once', async () => {
@@ -54,7 +51,7 @@ describe('only real login tokens are accepted', () => {
 describe('PUT /api/donors/:id only changes the editable fields', () => {
   test('donation counts and history cannot be overwritten through an edit', async () => {
     const { token } = await createAdmin();
-    const donor = await Donor.create({ ...donorBody, donationCount: 2 });
+    const donor = await createDonor({ donationCount: 2 });
     const res = await request(app).put(`/api/donors/${donor._id}`).set(bearer(token))
       .send({ location: 'Siem Reap', donationCount: 99, donationHistory: [], photo: '/uploads/x.png' });
     expect(res.status).toBe(200);

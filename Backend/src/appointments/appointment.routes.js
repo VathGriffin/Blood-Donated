@@ -188,9 +188,6 @@ router.patch('/:id/check-in', requireRole('admin', 'hospital_staff'), async (req
     if (!appt) return res.status(404).json({ error: 'Appointment not found' });
     if (!assertHospitalScope(req, appt))
       return res.status(403).json({ error: "Not your hospital's appointment" });
-    const alreadyCheckedIn = () => res.status(400).json({ error: 'Appointment already checked in' });
-    if (appt.status === 'CheckedIn') return alreadyCheckedIn();
-
     // Claim the check-in in one atomic step, so a double scan or double click records the
     // donation once: only the request whose update matched a not-yet-checked-in appointment goes on.
     const checkedInAt = new Date();
@@ -198,7 +195,7 @@ router.patch('/:id/check-in', requireRole('admin', 'hospital_staff'), async (req
       { _id: appt._id, status: { $ne: 'CheckedIn' } },
       { $set: { status: 'CheckedIn', checkedInAt, checkedInBy: req.auth.id } }
     );
-    if (!claimed.modifiedCount) return alreadyCheckedIn();
+    if (!claimed.modifiedCount) return res.status(400).json({ error: 'Appointment already checked in' });
 
     appt.status = 'CheckedIn';
     appt.checkedInAt = checkedInAt;

@@ -1,7 +1,5 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { ThemeProvider } from '@mui/material/styles';
-import { buildTheme } from '@/lib/theme';
-import { I18nProvider } from '@/i18n/I18nProvider';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { renderWithProviders } from '@/test-utils';
 import { translate } from '@/i18n/translate';
 
 jest.mock('@/store/UserAuthContext', () => ({
@@ -19,7 +17,7 @@ const DAY = 86400000;
 
 function renderPage(lang = 'en') {
   localStorage.clear();
-  return render(<ThemeProvider theme={buildTheme('light')}><I18nProvider initialLang={lang}><Page /></I18nProvider></ThemeProvider>);
+  return renderWithProviders(<Page />, { lang });
 }
 const input = () => screen.getByRole('textbox', { name: en('aiChat.inputLabel') });
 const log = () => within(screen.getByRole('log'));
