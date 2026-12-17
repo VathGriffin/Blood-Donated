@@ -1,4 +1,5 @@
 'use client';
+import { fadeInSx } from '@/components/motion/fadeIn';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -514,7 +515,7 @@ export default function ProfilePage() {
           </Button>
         </Box>
 
-        <Box key={tab} role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} sx={{ p: { xs: 1.75, sm: 3 }, animation: (t) => `bl-fade-in ${t.custom.motion.base} both` }}>
+        <Box key={tab} role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} sx={[{ p: { xs: 1.75, sm: 3 } }, fadeInSx]}>
           {/* Filters + search */}
           <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', mb: 2.5 }}>
             {isHistory ? (

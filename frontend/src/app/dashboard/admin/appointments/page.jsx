@@ -611,7 +611,7 @@ const ManageAppointments = () => {
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5 }}>
           <Button variant="outlined" onClick={() => setDeleting(null)} disabled={busy} autoFocus>{t('adm.appts.keepIt')}</Button>
-          <Button loading={busy} loadingPosition="start" variant="contained" color="error" onClick={confirmDelete} disabled={busy}>
+          <Button loading={busy} loadingPosition="start" variant="contained" color="error" onClick={confirmDelete}>
             {busy ? t('adm.appts.deleting') : t('adm.appts.delete')}
           </Button>
         </DialogActions>

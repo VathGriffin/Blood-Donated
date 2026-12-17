@@ -24,6 +24,10 @@ beforeAll(async () => {
   // MongoDB driver 7 loads `os` with a dynamic import(), which Jest blocks; without it the
   // handshake has no client info and the server refuses the connection. Pass it in directly.
   await connect(mongod.getUri(), { runtimeAdapters: { os } });
+  // Each test file gets a fresh database whose indexes Mongoose builds in the background. Wait for
+  // them, so tests that rely on a unique index (duplicate emails, parallel inventory writes) can't
+  // race it on a slow machine such as the CI runner. Test files load their models before this runs.
+  await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
 });
 
 afterEach(async () => {

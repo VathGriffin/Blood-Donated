@@ -279,7 +279,7 @@ export default function Inventory() {
           <Button onClick={() => setEditItem(null)} color="inherit" sx={{ borderRadius: "10px", textTransform: "none" }}>
             {t('adm.inv.cancel')}
           </Button>
-          <Button loading={saving} loadingPosition="start" onClick={handleSave} variant="contained" color="error" disabled={saving}
+          <Button loading={saving} loadingPosition="start" onClick={handleSave} variant="contained" color="error"
             startIcon={<CheckCircleIcon fontSize="small" />}
             sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 700 }}>
             {saving ? t('adm.inv.saving') : t('adm.inv.saveChanges')}

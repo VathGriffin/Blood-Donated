@@ -1,4 +1,5 @@
 'use client';
+import { fadeInSx } from '@/components/motion/fadeIn';
 import { statusLabel } from '@/components/ui/StatusBadge';
 import { useT } from '@/i18n/I18nProvider';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
@@ -279,7 +280,7 @@ export default function MyRequestsPage() {
         </Box>
 
         <Box key={tab} id="req-panel" role="tabpanel" aria-labelledby={`req-tab-${tab}`} aria-busy={status === 'loading'}
-          sx={{ px: { xs: 1.5, sm: 2 }, pb: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 1.5, animation: (t) => `bl-fade-in ${t.custom.motion.base} both` }}>
+          sx={[{ px: { xs: 1.5, sm: 2 }, pb: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 1.5 }, fadeInSx]}>
           {ready && requests.length > 0 && (
             <Box aria-live="polite" sx={{ color: 'text.secondary', fontSize: '0.84rem' }}>
               {t('donor.mreq.showing', { shown: shown.length, count: requests.length })}

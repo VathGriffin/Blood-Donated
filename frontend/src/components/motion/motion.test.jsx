@@ -6,13 +6,16 @@ import CountUp from './CountUp';
 import BackToTop from './BackToTop';
 import RouteLoading from './RouteLoading';
 
-// jest.setup.js answers every non-width media query with "matches", i.e. reduced motion is on.
-// These helpers turn it off for the tests that check the animated path.
-const realMatchMedia = window.matchMedia;
-const motionAllowed = () => {
-  window.matchMedia = (q) => ({ ...realMatchMedia(q), matches: q.includes('prefers-reduced-motion') ? false : realMatchMedia(q).matches });
+// Reduced motion is on by default here (as jest.setup.js's matchMedia answers); tests that check
+// the animated path switch it off.
+let mockReduced = true;
+jest.mock('./usePrefersReducedMotion', () => ({ __esModule: true, default: () => mockReduced }));
+const motionAllowed = () => { mockReduced = false; };
+const setScroll = (y) => {
+  Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
+  Object.defineProperty(window, 'pageYOffset', { value: y, configurable: true });
 };
-afterEach(() => { window.matchMedia = realMatchMedia; jest.useRealTimers(); });
+afterEach(() => { mockReduced = true; jest.useRealTimers(); setScroll(0); });
 
 describe('CountUp', () => {
   it('shows the value straight away with reduced motion', () => {
@@ -49,11 +52,10 @@ describe('BackToTop', () => {
     window.scrollTo = jest.fn();
     renderWithProviders(<BackToTop />, { lang: 'en' });
     expect(screen.queryByRole('button', { name: 'Back to top' })).toBeNull();
-    Object.defineProperty(window, 'scrollY', { value: 900, configurable: true });
+    setScroll(900);
     fireEvent.scroll(window);
     fireEvent.click(await screen.findByRole('button', { name: 'Back to top' }));
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'auto' }); // reduced motion: no smooth scroll
-    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
   });
 });
 

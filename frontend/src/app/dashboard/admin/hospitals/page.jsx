@@ -1,4 +1,5 @@
 'use client';
+import { fadeInSx } from '@/components/motion/fadeIn';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -333,7 +334,7 @@ export default function AdminHospitals() {
           ))}
         </TableRow>
       </TableHead>
-      <TableBody sx={{ animation: (t) => `bl-fade-in ${t.custom.motion.base} both` }}>
+      <TableBody sx={fadeInSx}>
         {filteredHospitals.map((h) => (
           <TableRow key={h._id} hover>
             <TableCell sx={{ py: 1.25, maxWidth: 320 }}>
@@ -381,7 +382,7 @@ export default function AdminHospitals() {
           {['name', 'hospital', 'added', 'actions'].map((h) => <TableCell key={h} align={h === 'actions' ? 'right' : 'left'} sx={{ py: 1.5 }}>{t(`adm.hospitals.cols.${h}`)}</TableCell>)}
         </TableRow>
       </TableHead>
-      <TableBody sx={{ animation: (t) => `bl-fade-in ${t.custom.motion.base} both` }}>
+      <TableBody sx={fadeInSx}>
         {filteredStaff.map((s) => (
           <TableRow key={s._id} hover>
             <TableCell sx={{ py: 1.25 }}>

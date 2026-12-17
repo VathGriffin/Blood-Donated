@@ -34,6 +34,9 @@ import { CHAT_TEXT, LANGS } from "./chat-i18n";
 import useChatLanguage from "./useChatLanguage";
 import usePrefersReducedMotion from "@/components/motion/usePrefersReducedMotion";
 
+// How long the panel takes to animate out when closed (the timer and the animation share it).
+const CLOSE_MS = 160;
+
 // BloodLife palette (same values as lib/design-tokens.js).
 const C = {
   red: "#C91D32", redDark: "#A91529", redBright: "#E63946", soft: "#FFF1F2", softBorder: "#F5C6CC",
@@ -284,7 +287,7 @@ export default function ChatBot() {
   useEffect(() => {
     if (open) { setClosing(false); return undefined; }
     if (!closing) return undefined;
-    const timer = setTimeout(() => setClosing(false), 160);
+    const timer = setTimeout(() => setClosing(false), CLOSE_MS);
     return () => clearTimeout(timer);
   }, [open, closing]);
 
@@ -321,7 +324,7 @@ export default function ChatBot() {
   // Assistant row: avatar, bubble, and the time beside the bubble. A plain function, not a
   // component, so rows aren't remounted on every render.
   const assistantRow = ({ key, children, time, bg, footer }) => (
-    <Box key={key} sx={{ display: "flex", alignItems: "flex-start", gap: 1.25, animation: "chatMsgIn .22s ease-out both" }}>
+    <Box key={key} sx={{ display: "flex", alignItems: "flex-start", gap: 1.25, animation: "bl-rise-in .22s ease-out both" }}>
       <BotAvatar size={isPhone ? 34 : 40} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Box sx={{ display: "flex", alignItems: "flex-end", gap: 1 }}>
@@ -340,10 +343,7 @@ export default function ChatBot() {
       <style>{`
         @keyframes chatPanelIn { from { opacity: 0; transform: translateY(16px) scale(0.98); } to { opacity: 1; transform: none; } }
         @keyframes chatPanelOut { to { opacity: 0; transform: translateY(12px) scale(0.98); } }
-        @keyframes chatMsgIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-        @keyframes chatFade { from { opacity: 0; } to { opacity: 1; } }
         @keyframes chatDot { 0%, 80%, 100% { transform: translateY(0); opacity: 0.35; } 40% { transform: translateY(-4px); opacity: 1; } }
-        @media (prefers-reduced-motion: reduce) { .bl-chat-anim, .bl-chat-anim * { animation: none !important; } }
       `}</style>
 
       {/* Launcher — hidden on phones while the panel is open */}
@@ -382,7 +382,6 @@ export default function ChatBot() {
           aria-labelledby="bloodlife-chat-title"
           data-layout={isPhone ? "phone" : "floating"}
           elevation={0}
-          className="bl-chat-anim"
           onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); minimize(); } }}
           sx={{
             position: "fixed", zIndex: 1299,
@@ -392,7 +391,7 @@ export default function ChatBot() {
             display: "flex", flexDirection: "column", overflow: "hidden",
             border: `1px solid ${border}`, bgcolor: panelBg,
             boxShadow: isDark ? "0 24px 64px rgba(0,0,0,0.7)" : "0 24px 64px rgba(16,24,40,0.18), 0 4px 16px rgba(16,24,40,0.06)",
-            animation: open ? "chatPanelIn .25s cubic-bezier(.2,.9,.3,1.2) both" : "chatPanelOut .16s ease-in forwards",
+            animation: open ? "chatPanelIn .25s cubic-bezier(.2,.9,.3,1.2) both" : `chatPanelOut ${CLOSE_MS}ms ease-in forwards`,
             ...(!open && { pointerEvents: "none" }),
           }}
           {...(!open && { "aria-hidden": true, inert: true })}>
@@ -477,7 +476,7 @@ export default function ChatBot() {
               }}>
 
               {/* Welcome message (part of the widget, not an AI reply) */}
-              <Box key={`welcome-${lang}`} lang={lang} sx={{ animation: "chatFade .2s ease both" }}>
+              <Box key={`welcome-${lang}`} lang={lang} sx={{ animation: "bl-fade-in .2s ease both" }}>
                 {assistantRow({ time: welcomeTime, bg: softBg, children: (
                   <>
                     <Typography sx={{ fontWeight: 700, fontSize: "0.95rem" }}>{ui.hello}</Typography>
@@ -504,7 +503,7 @@ export default function ChatBot() {
 
               {/* Quick actions — each sends a real question through the normal chat flow */}
               <Box key={`actions-${lang}`} component="nav" aria-label={ui.quickActions} lang={lang}
-                sx={{ animation: "chatFade .2s ease both", display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.25 } }}>
+                sx={{ animation: "bl-fade-in .2s ease both", display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.25 } }}>
                 {QUICK_ACTIONS.map((action) => {
                   const Icon = ACTION_ICONS[action.id];
                   return (
@@ -538,7 +537,7 @@ export default function ChatBot() {
                 if (msg.role === "user") {
                   const pending = loading && i === lastUserIndex;
                   return (
-                    <Box key={i} sx={{ display: "flex", justifyContent: "flex-end", animation: "chatMsgIn .22s ease-out both" }}>
+                    <Box key={i} sx={{ display: "flex", justifyContent: "flex-end", animation: "bl-rise-in .22s ease-out both" }}>
                       <Box sx={{
                         maxWidth: "85%", px: 2, py: 1.25, borderRadius: "18px 18px 6px 18px",
                         background: RED_GRADIENT, color: "#fff", boxShadow: "0 4px 12px rgba(201,29,50,0.22)",

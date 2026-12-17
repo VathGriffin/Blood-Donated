@@ -1,4 +1,5 @@
 'use client';
+import { fadeInSx } from '@/components/motion/fadeIn';
 import { componentLabel } from '@/app/(donor)/requests/_components/formModel';
 import { statusLabel } from '@/components/ui/StatusBadge';
 import { apiErrorMessage } from '@/lib/api-error';
@@ -155,7 +156,7 @@ export default function HospitalRequests() {
                   <TableCell align="right">{t('hosp.reqs.actions')}</TableCell>
                 </TableRow>
               </TableHead>
-              <TableBody key={tab} sx={{ animation: (t) => `bl-fade-in ${t.custom.motion.base} both` }}>
+              <TableBody key={tab} sx={fadeInSx}>
                 {visible.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={9}>

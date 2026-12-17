@@ -213,8 +213,8 @@ const About = () => {
       <Container maxWidth="lg" sx={{ py: { xs: 5, md: 6 } }}>
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))" }, gap: { xs: 1.5, sm: 2.5 } }}>
           {statCards.map((s, i) => (
-            <Reveal key={s.label} delay={i * 70}>
-            <Paper elevation={0} sx={{ ...cardSx(isDark), height: "100%", p: { xs: 1.75, sm: 2.5 }, display: "flex", alignItems: "center", gap: { xs: 1.25, sm: 1.75 } }}>
+            <Reveal key={s.label} delay={i * 70} component={Paper} elevation={0}
+              sx={{ ...cardSx(isDark), p: { xs: 1.75, sm: 2.5 }, display: "flex", alignItems: "center", gap: { xs: 1.25, sm: 1.75 } }}>
               <Box sx={{
                 width: { xs: 40, sm: 48 }, height: { xs: 40, sm: 48 }, borderRadius: "50%", flexShrink: 0,
                 backgroundColor: isDark ? "rgba(201,29,50,0.16)" : "#FFF1F2",
@@ -228,7 +228,6 @@ const About = () => {
                 <Typography fontWeight={700} sx={{ fontSize: "0.85rem", lineHeight: 1.25 }}>{s.label}</Typography>
                 <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>{s.caption}</Typography>
               </Box>
-            </Paper>
             </Reveal>
           ))}
         </Box>
@@ -275,8 +274,7 @@ const About = () => {
 
             <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" }, gap: 2 }}>
               {purposeCards.map((c, i) => (
-                <Reveal key={i} delay={i * 70}>
-                <Paper elevation={0} sx={{ ...cardSx(isDark), height: "100%", p: 2.5 }}>
+                <Reveal key={i} delay={i * 70} component={Paper} elevation={0} sx={{ ...cardSx(isDark), p: 2.5 }}>
                   <Box sx={{
                     width: 38, height: 38, borderRadius: 2, mb: 1.5,
                     backgroundColor: isDark ? "rgba(201,29,50,0.16)" : "#FFF1F2",
@@ -287,7 +285,6 @@ const About = () => {
                   </Box>
                   <Typography fontWeight={700} sx={{ fontSize: "0.9rem", mb: 0.75 }}>{c.title}</Typography>
                   <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.6, display: "block" }}>{c.desc}</Typography>
-                </Paper>
                 </Reveal>
               ))}
             </Box>
@@ -300,8 +297,7 @@ const About = () => {
 
       {/* ── CTA strip ─────────────────────────────────────────────────────── */}
       <Container maxWidth="lg" sx={{ py: { xs: 6, md: 8 } }}>
-        <Reveal>
-        <Paper elevation={0} sx={{
+        <Reveal component={Paper} elevation={0} sx={{
           borderRadius: 4, p: { xs: 3.5, md: 5 },
           backgroundColor: isDark ? "rgba(201,29,50,0.08)" : "#FFF1F2",
           display: "flex", alignItems: "center", justifyContent: "space-between",
@@ -335,8 +331,7 @@ const About = () => {
             }}>
             {cta.button}
           </Button>
-        </Paper>
-      </Reveal>
+        </Reveal>
       </Container>
 
     </Box>

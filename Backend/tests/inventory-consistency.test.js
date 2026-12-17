@@ -12,11 +12,6 @@ const approvedRequest = (hospital, unitsNeeded) => BloodRequest.create({
   hospitalName: hospital.name, hospital: hospital._id, patientName: 'P',
   bloodType: 'O+', unitsNeeded, urgency: 'High', reason: 'surgery', status: 'Approved',
 });
-// The tests below rely on the unique {hospital, bloodType} index. In a fresh test database
-// Mongoose builds it in the background, so wait for it — otherwise parallel requests can beat it
-// on a slow machine (CI) and create duplicate rows.
-beforeAll(() => Inventory.init());
-
 const times = (n, fn) => Promise.all(Array.from({ length: n }, fn));
 
 describe('inventory adjust', () => {

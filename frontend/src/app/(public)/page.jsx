@@ -45,8 +45,6 @@ const FALLBACK_PROFILES = [
     photo: "https://i.pravatar.cc/640?img=32", bloodType: "B+", donations: 2, kind: "partner" },
 ];
 
-
-
 // `key`: the card's text under home.why / home.how in i18n/messages/home.js.
 const WHY = [
   { icon: <FavoriteIcon />,   key: "saveLives" },
@@ -61,7 +59,6 @@ const HOW = [
   { icon: <WaterDropIcon />,     key: "donate" },
   { icon: <FavoriteIcon />,      key: "save" },
 ];
-
 
 function SectionHeading({ title, subtitle, light }) {
   return (
@@ -321,7 +318,7 @@ export default function Home() {
               <Box sx={{ ...iconCircle(52), width: { xs: 44, sm: 52 }, height: { xs: 44, sm: 52 }, "& svg": { fontSize: { xs: 22, sm: 26 } } }}>{s.icon}</Box>
               <Box sx={{ minWidth: 0 }}>
                 <Typography sx={{ fontSize: { xs: "1.4rem", md: "1.8rem" }, fontWeight: 800, lineHeight: 1.1, letterSpacing: "-0.02em", color: "primary.main" }}>
-                  {s.value == null ? "—" : <CountUp value={s.value} active={statsOn} duration={1600} format={formatNumber} />}
+                  <CountUp value={s.value ?? "—"} active={statsOn} duration={1600} format={formatNumber} />
                 </Typography>
                 <Typography sx={{ fontSize: { xs: "0.875rem", sm: "0.9rem" }, fontWeight: fontWeight.medium, lineHeight: 1.5, color: "text.secondary" }}>{s.label}</Typography>
               </Box>

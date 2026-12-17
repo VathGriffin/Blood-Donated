@@ -1,6 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { Fab, Zoom } from '@mui/material';
+import { Fab, Zoom, useScrollTrigger } from '@mui/material';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { useT } from '@/i18n/I18nProvider';
 import usePrefersReducedMotion from './usePrefersReducedMotion';
@@ -14,18 +13,7 @@ const SHOW_AFTER = 600; // px scrolled
 export default function BackToTop({ bottom = { xs: 16, sm: 24 } }) {
   const t = useT();
   const reduced = usePrefersReducedMotion();
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    let frame;
-    const onScroll = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setVisible(window.scrollY > SHOW_AFTER));
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(frame); };
-  }, []);
+  const visible = useScrollTrigger({ disableHysteresis: true, threshold: SHOW_AFTER });
 
   return (
     <Zoom in={visible} unmountOnExit timeout={reduced ? 0 : 200}>

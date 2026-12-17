@@ -1,4 +1,5 @@
 'use client';
+import { fadeInSx } from '@/components/motion/fadeIn';
 import { translate } from '@/i18n/translate';
 import { currentLang } from '@/i18n/config';
 import { useT } from '@/i18n/I18nProvider';
@@ -229,7 +230,7 @@ export default function MyAppointmentsPage() {
         </Tabs>
 
         <Box key={tab} id="appt-panel" role="tabpanel" aria-labelledby={`appt-tab-${tab}`} aria-busy={status === 'loading'}
-          sx={{ display: 'flex', flexDirection: 'column', gap: 2, animation: (t) => `bl-fade-in ${t.custom.motion.base} both` }}>
+          sx={[{ display: 'flex', flexDirection: 'column', gap: 2 }, fadeInSx]}>
           {status === 'loading' ? (
             <><CardSkeleton /><CardSkeleton /></>
           ) : status === 'error' ? (

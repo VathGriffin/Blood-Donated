@@ -18,15 +18,13 @@ const identity = (n) => n;
  */
 export default function CountUp({ value, active = true, duration = 700, format = identity }) {
   const reduced = usePrefersReducedMotion();
-  const numeric = typeof value === 'number' && Number.isFinite(value);
-  const animate = numeric && !reduced;
-  const [shown, setShown] = useState(animate ? 0 : value);
-  // Counts from 0 on a fresh mount; after server rendering, from the number already on screen.
-  const from = useRef(animate ? 0 : value);
+  const animate = !reduced && Number.isFinite(value);
+  const [shown, setShown] = useState(0);
+  const from = useRef(0);
 
   useEffect(() => {
     if (!animate || !active) return undefined;
-    const start = Number.isFinite(from.current) ? from.current : 0;
+    const start = from.current;
     const whole = Number.isInteger(value) && Number.isInteger(start);
     let frame;
     let t0;
@@ -42,7 +40,6 @@ export default function CountUp({ value, active = true, duration = 700, format =
     return () => cancelAnimationFrame(frame);
   }, [value, animate, active, duration]);
 
-  if (!numeric) return <>{value}</>;
-  if (!active) return <>{format(0)}</>;
-  return <>{format(animate ? shown : value)}</>;
+  if (!Number.isFinite(value)) return <>{value}</>;
+  return <>{format(!active ? 0 : animate ? shown : value)}</>;
 }

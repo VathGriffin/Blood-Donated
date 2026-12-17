@@ -222,7 +222,7 @@ export default function HospitalInventory() {
             </DialogContent>
             <DialogActions>
               <Button onClick={() => setDialog(null)} disabled={saving} color="inherit">{t('hosp.inv.cancel')}</Button>
-              <Button loading={saving} loadingPosition="start" variant="contained" onClick={submitDialog} disabled={saving || !dialogValid}>{saving ? t('hosp.inv.saving') : t('hosp.inv.save')}</Button>
+              <Button loading={saving} loadingPosition="start" variant="contained" onClick={submitDialog} disabled={!dialogValid}>{saving ? t('hosp.inv.saving') : t('hosp.inv.save')}</Button>
             </DialogActions>
           </>
         )}

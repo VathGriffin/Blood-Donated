@@ -2,7 +2,8 @@
 import { useSyncExternalStore } from 'react';
 
 const QUERY = '(prefers-reduced-motion: reduce)';
-const mql = () => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(QUERY) : null);
+let mediaQuery; // created once: getSnapshot runs on every render of every consumer
+const mql = () => (mediaQuery ??= typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(QUERY) : null);
 
 const subscribe = (onChange) => {
   const m = mql();

@@ -210,8 +210,8 @@ const Contact = () => {
         {/* minmax(0, 1fr): columns may shrink below their no-wrap text, so the strip never forces sideways scroll. */}
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(4, minmax(0, 1fr))" }, gap: 2.5 }}>
           {topInfoCards(t).map((card, i) => (
-            <Reveal key={card.title} delay={i * 70} sx={{ minWidth: 0 }}>
-            <Paper elevation={0} sx={{ ...cardSx(isDark), height: "100%", p: 3, display: "flex", alignItems: "center", gap: 2, minWidth: 0 }}>
+            <Reveal key={card.title} delay={i * 70} component={Paper} elevation={0}
+              sx={{ ...cardSx(isDark), p: 3, display: "flex", alignItems: "center", gap: 2, minWidth: 0 }}>
               <Box sx={{
                 width: 48, height: 48, borderRadius: "50%", flexShrink: 0,
                 backgroundColor: isDark ? "rgba(201,29,50,0.16)" : "#FFF1F2",
@@ -232,7 +232,6 @@ const Contact = () => {
                 )}
                 <Typography variant="caption" color="text.secondary">{card.caption}</Typography>
               </Box>
-            </Paper>
             </Reveal>
           ))}
         </Box>
