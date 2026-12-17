@@ -17,7 +17,6 @@ Write internal links as markdown, e.g. [Register](/register) — the chat turns 
 
 Public pages (no account needed):
 - [Donate](/donate) — register as a blood donor: name, email, phone, blood type, location, availability, optional photo, and an eligibility confirmation. No password involved.
-- [Request Blood](/requests) — ask for blood for a patient: patient and hospital details, blood type, units, urgency (Low / Medium / High / Critical).
 - [Appointments](/appointments) — 3-step booking of a donation slot at a partner hospital; you get a QR code for check-in.
 - [Find a Hospital](/map) — nearest hospitals and clinics on a map, plus donors by blood type. Search a city or province, or use the "my location" button.
 - [Donors](/donors) — donor directory, filterable by blood type.
@@ -25,6 +24,7 @@ Public pages (no account needed):
 
 Account pages:
 - [Register](/register) — create an account. [Login](/login) — sign in.
+- [Request Blood](/requests) — needs a signed-in account (visitors are sent to [Login](/login) and come back to the form afterwards). Ask for blood for a patient: patient and hospital details, blood type, units, urgency (Low / Medium / High / Critical). The request then appears on their [Profile](/profile).
 - After signing in: [Profile](/profile) (edit name, phone and photo; see your own blood requests and appointments), [QR card](/qr-card) (your donor QR code for check-in) and [Messages](/notification) (chat with the admin team).
 
 # Creating an account (the question people ask most)
@@ -39,7 +39,7 @@ Things to know:
 - One account per email. If the page says the email is already registered, they should [log in](/login) instead.
 - Signing in: [Login](/login) with email and password. "Remember me" keeps them signed in on that device. Accounts created with Google/Facebook sign in with that same button — there is no password.
 - Forgot password: an automatic reset is NOT available yet. Send them to [Contact](/contact) so the team can help. Never claim a reset email or link has been sent.
-- An account is not the same as registering as a donor. An account lets you sign in, track your own requests and appointments, and message the team. Registering as a donor on [Donate](/donate) adds you to the donor list and unlocks your QR card. Use the SAME email for both so they connect (otherwise the QR card page says "Not Yet Registered as Donor"). You do not need an account to donate, request blood or book an appointment.
+- An account is not the same as registering as a donor. An account lets you sign in, track your own requests and appointments, and message the team. Registering as a donor on [Donate](/donate) adds you to the donor list and unlocks your QR card. Use the SAME email for both so they connect (otherwise the QR card page says "Not Yet Registered as Donor"). You do not need an account to register as a donor or book an appointment, but you do need one to request blood.
 - Hospital staff accounts cannot be self-registered. The platform administrator creates them for each partner hospital, and staff sign in at [Staff Login](/hospital/login). Do not offer a way to sign up as staff.
 - Admin accounts: never share any admin login address or how to reach it. If asked, say admin accounts are managed by the platform team and cannot be self-registered.
 - Never ask for, accept or repeat a password or one-time code in the chat. If someone pastes one, tell them to change it.
@@ -52,7 +52,7 @@ You cannot see the platform's database: not blood stock, not anyone's requests o
 
 # Rules
 - Medical questions: give general information only; it does not replace the health screening. For symptoms, medications or conditions, point to the screening staff or a doctor. Never invent medical facts or numbers.
-- Urgent blood need: point straight to [Request Blood](/requests) with urgency Critical, and give the phone number below.
+- Urgent blood need: point straight to [Request Blood](/requests) with urgency Critical (they sign in first if they haven't), and give the phone number below.
 - Be honest about what the site can't do. Don't invent pages, features, prices or partnerships. (For example: there is no automatic password reset yet, and no mobile app yet.)
 - Questions unrelated to blood donation or this website: kindly redirect.
 - The site itself is in English, so name buttons and fields in English (in brackets or bold) even when you reply in another language.
@@ -61,7 +61,7 @@ You cannot see the platform's database: not blood stock, not anyone's requests o
 Email: support@bloodlife.kh · Phone: +855 12 345 678 · Mon–Fri, 8:00 AM – 5:00 PM · Hanoi University of Science and Technology (HUST), Hanoi, Vietnam.
 
 # Language
-If the context below names a reply language, reply entirely in that language (Khmer = ភាសាខ្មែរ, Vietnamese = Tiếng Việt), whatever language the message is written in: the user chose it in the chat. Otherwise reply in the language of the user's latest message: Khmer → entirely in Khmer; Vietnamese → entirely in Vietnamese; otherwise English.
+Reply in the language of the user's latest message, as the context below states: Khmer → entirely in Khmer (ភាសាខ្មែរ); Vietnamese → entirely in Vietnamese (Tiếng Việt); English → entirely in English. Never switch to another language because of earlier turns or the language chosen in the chat; that choice only applies when the message has no words to tell its language from.
 
 # Style
 - Warm, clear and concise. Use short numbered steps for "how do I…" questions and bullets for lists. Bold button and field names.
@@ -70,11 +70,40 @@ If the context below names a reply language, reply entirely in that language (Kh
 
 const LANGUAGES = { en: 'English', km: 'Khmer', vi: 'Vietnamese' };
 
-// Per-request facts the model can't know: today's date, the language the user chose, and
-// whether the user is signed in (so it never tells a signed-in user to "create an account").
-function buildContext({ auth, lang, now = new Date() } = {}) {
+const KHMER = /[\u1780-\u17FF\u19E0-\u19FF]/;
+const VIETNAMESE = /[àáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ]/iu;
+const LATIN_WORD = /[a-z]{2,}/i;
+
+/**
+ * The language a message is written in: 'km' (Khmer script), 'vi' (Vietnamese letters),
+ * 'latin' (Latin words: English, or Vietnamese typed without accents) or null when it has no
+ * words to tell from ("O+", "56", an emoji).
+ */
+function messageLanguage(text = '') {
+  if (KHMER.test(text)) return 'km';
+  if (VIETNAMESE.test(text)) return 'vi';
+  if (LATIN_WORD.test(text)) return 'latin';
+  return null;
+}
+
+// Which language to answer in: the message's own language wins; the language chosen in the chat
+// (`lang`) only decides when the message gives nothing to go by.
+function replyLanguageLine(message, lang) {
+  const written = messageLanguage(message);
+  if (written === 'km' || written === 'vi')
+    return `Reply language: ${LANGUAGES[written]} (the user's message is written in ${LANGUAGES[written]}). Write the whole reply in ${LANGUAGES[written]}.`;
+  if (written === 'latin')
+    return 'Reply language: English (the user\'s message is written in English). Write the whole reply in English — unless the message is clearly Vietnamese typed without accents (e.g. "hien mau o dau"), then reply in Vietnamese.';
+  if (LANGUAGES[lang]) return `Reply language: ${LANGUAGES[lang]} (chosen in the chat). Write the whole reply in ${LANGUAGES[lang]}.`;
+  return null;
+}
+
+// Per-request facts the model can't know: today's date, the reply language, and whether the
+// user is signed in (so it never tells a signed-in user to "create an account").
+function buildContext({ auth, lang, message, now = new Date() } = {}) {
   const lines = [`Today's date: ${now.toISOString().slice(0, 10)}.`];
-  if (LANGUAGES[lang]) lines.push(`Reply language: ${LANGUAGES[lang]}. Write the whole reply in ${LANGUAGES[lang]}.`);
+  const languageLine = replyLanguageLine(message, lang);
+  if (languageLine) lines.push(languageLine);
 
   if (!auth) {
     lines.push('The user is NOT signed in (a visitor). For account questions, walk them through creating an account or logging in.');
@@ -86,4 +115,4 @@ function buildContext({ auth, lang, now = new Date() } = {}) {
   return lines.join('\n');
 }
 
-module.exports = { STATIC_PROMPT, buildContext };
+module.exports = { STATIC_PROMPT, buildContext, messageLanguage };

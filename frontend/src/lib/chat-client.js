@@ -1,11 +1,13 @@
 import API_BASE from '@/lib/config';
-import { guideReply } from '@/lib/chatbot-kb';
+import { guideReply, replyLanguage } from '@/lib/chatbot-kb';
 
 /**
  * Ask the AI assistant (Google Gemini, called by the backend — the API key never reaches the browser).
  * Shared by the floating widget and the /assistant page.
  *
- * Request:  POST {API_BASE}/api/chat  { message: "Hello", history: [{ role: "user" | "assistant", content }] }
+ * Request:  POST {API_BASE}/api/chat  { message: "Hello", history: [{ role: "user" | "assistant", content }], lang }
+ * `lang` is the chat/site language; the reply follows the message's own language and uses `lang`
+ * only when the message has no words to tell it from.
  * Response: { reply: "..." }  — or, on failure, { error: "<friendly message>" } with a 4xx/5xx status.
  *
  * Never throws: if the AI backend is unreachable, unconfigured or errors, it returns the
@@ -31,6 +33,7 @@ export async function askAssistant({ history, content, lang, token }) {
     unconfigured = res.status === 503 && data?.configured === false;
     error = data?.error || 'The assistant is temporarily unavailable. Please try again.';
   } catch { /* network error (backend not running, CORS) — fall through to the offline answer */ }
-  const guide = guideReply(content, lang);
+  // Answer in the language the question is written in, as the AI does (see replyLanguage).
+  const guide = guideReply(content, replyLanguage(content, lang));
   return { content: guide.content, lang: guide.lang, suggestions: guide.suggestions, offline: true, unconfigured, error };
 }

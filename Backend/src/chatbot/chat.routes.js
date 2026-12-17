@@ -123,7 +123,7 @@ router.post('/', optionalAuth, async (req, res) => {
     return res.status(503).json({ error: 'The AI assistant is not configured.', configured: false });
 
   const cleanHistory = sanitizeHistory(history);
-  const systemInstruction = `${STATIC_PROMPT}\n\n${buildContext({ auth: req.auth, lang })}`;
+  const systemInstruction = `${STATIC_PROMPT}\n\n${buildContext({ auth: req.auth, lang, message })}`;
   const key = cleanHistory.length ? null : cacheKey(systemInstruction, message.trim());
   const cached = key && cachedReply(key);
   if (cached) return res.json({ reply: cached });

@@ -44,3 +44,17 @@ describe('askAssistant', () => {
     expect(reply.unconfigured).toBe(true);
   });
 });
+
+describe('offline answers follow the language the question is written in', () => {
+  beforeEach(() => { global.fetch = jest.fn().mockRejectedValue(new TypeError('offline')); });
+
+  it.each([
+    ['ជំរាបសួរ', 'en', 'km'],
+    ['xin chào', 'en', 'vi'],
+    ['hello', 'km', 'en'],
+    ['hello', 'vi', 'en'],
+  ])('%s with the chat set to %s → %s', async (content, lang, expected) => {
+    const reply = await askAssistant({ history: [], content, lang });
+    expect(reply.lang).toBe(expected);
+  });
+});

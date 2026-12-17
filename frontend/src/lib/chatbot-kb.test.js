@@ -31,3 +31,17 @@ describe('QUICK_ACTIONS', () => {
     expect(new Set(answers).size).toBe(QUICK_ACTIONS.length);
   });
 });
+
+describe('replyLanguage', () => {
+  const { replyLanguage } = require('./chatbot-kb');
+  it('follows the script of the message', () => {
+    expect(replyLanguage('តើខ្ញុំអាចបរិច្ចាគបានទេ?', 'en')).toBe('km');
+    expect(replyLanguage('TÔI MUỐN HIẾN MÁU', 'km')).toBe('vi');
+    expect(replyLanguage('Can I donate?', 'km')).toBe('en');
+  });
+  it('uses the chosen language only when the message has no words', () => {
+    expect(replyLanguage('O+', 'km')).toBe('km');
+    expect(replyLanguage('56', 'vi')).toBe('vi');
+    expect(replyLanguage('56')).toBe('en');
+  });
+});

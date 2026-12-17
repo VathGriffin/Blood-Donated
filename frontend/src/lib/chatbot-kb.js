@@ -4,8 +4,19 @@
 
 export function detectLanguage(text) {
   if (/[ក-៿]/.test(text)) return 'km';
-  if (/[àáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ]/.test(text)) return 'vi';
+  if (/[àáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ]/iu.test(text)) return 'vi';
   return 'en';
+}
+
+/**
+ * The language to answer `text` in: the one it is written in (Khmer, Vietnamese or English).
+ * `chosen` (the chat or site language) only decides when the text has no words ("O+", "56").
+ * Matches the backend's rule in Backend/src/chatbot/chat.prompt.js.
+ */
+export function replyLanguage(text, chosen = 'en') {
+  const detected = detectLanguage(text);
+  if (detected !== 'en' || /[a-z]{2,}/i.test(text)) return detected;
+  return chosen || 'en';
 }
 
 const KB = [
@@ -79,9 +90,9 @@ const KB = [
       vi: ["cần tài khoản","có cần tài khoản","lợi ích tài khoản","khác nhau giữa tài khoản","tài khoản hay người hiến"],
     },
     answer: {
-      en: "An account lets you sign in, see your own blood requests and appointments, get your donor QR card and message the team.\n\nIt's separate from registering as a donor: donors are added on [Donate](/donate) (blood type, availability). Use the same email for both so they link up.\n\nYou don't need an account to donate, request blood or book an appointment.",
-      km: "គណនីអនុញ្ញាតឲ្យអ្នកចូលប្រើ មើលសំណើឈាម និងការណាត់ជួបរបស់អ្នក ទទួលបានកាត QR អ្នកបរិច្ចាគ និងផ្ញើសារទៅក្រុមការងារ។\n\nវាខុសពីការចុះឈ្មោះជាអ្នកបរិច្ចាគ៖ អ្នកបរិច្ចាគត្រូវបានបន្ថែមនៅ [Donate](/donate) (ក្រុមឈាម ភាពអាចបរិច្ចាគ)។ សូមប្រើអ៊ីមែលដូចគ្នាសម្រាប់ទាំងពីរ ដើម្បីភ្ជាប់គ្នា។\n\nអ្នកមិនចាំបាច់មានគណនីដើម្បីបរិច្ចាគ ស្នើសុំឈាម ឬណាត់ជួបទេ។",
-      vi: "Tài khoản giúp bạn đăng nhập, xem các yêu cầu máu và lịch hẹn của mình, nhận thẻ QR người hiến máu và nhắn tin cho đội ngũ.\n\nNó khác với việc đăng ký làm người hiến máu: người hiến được thêm tại [Donate](/donate) (nhóm máu, tình trạng sẵn sàng). Hãy dùng cùng một email cho cả hai để liên kết.\n\nBạn không cần tài khoản để hiến máu, yêu cầu máu hoặc đặt lịch hẹn.",
+      en: "An account lets you sign in, see your own blood requests and appointments, get your donor QR card and message the team.\n\nIt's separate from registering as a donor: donors are added on [Donate](/donate) (blood type, availability). Use the same email for both so they link up.\n\nYou don't need an account to register as a donor or book an appointment, but you do need one to request blood.",
+      km: "គណនីអនុញ្ញាតឲ្យអ្នកចូលប្រើ មើលសំណើឈាម និងការណាត់ជួបរបស់អ្នក ទទួលបានកាត QR អ្នកបរិច្ចាគ និងផ្ញើសារទៅក្រុមការងារ។\n\nវាខុសពីការចុះឈ្មោះជាអ្នកបរិច្ចាគ៖ អ្នកបរិច្ចាគត្រូវបានបន្ថែមនៅ [Donate](/donate) (ក្រុមឈាម ភាពអាចបរិច្ចាគ)។ សូមប្រើអ៊ីមែលដូចគ្នាសម្រាប់ទាំងពីរ ដើម្បីភ្ជាប់គ្នា។\n\nអ្នកមិនចាំបាច់មានគណនីដើម្បីចុះឈ្មោះជាអ្នកបរិច្ចាគ ឬណាត់ជួបទេ ប៉ុន្តែត្រូវមានគណនីដើម្បីស្នើសុំឈាម។",
+      vi: "Tài khoản giúp bạn đăng nhập, xem các yêu cầu máu và lịch hẹn của mình, nhận thẻ QR người hiến máu và nhắn tin cho đội ngũ.\n\nNó khác với việc đăng ký làm người hiến máu: người hiến được thêm tại [Donate](/donate) (nhóm máu, tình trạng sẵn sàng). Hãy dùng cùng một email cho cả hai để liên kết.\n\nBạn không cần tài khoản để đăng ký hiến máu hoặc đặt lịch hẹn, nhưng cần tài khoản để yêu cầu máu.",
     },
   },
   {
@@ -187,9 +198,9 @@ const KB = [
       vi: ["yêu cầu máu","cần máu","xin máu"],
     },
     answer: {
-      en: "To request blood:\n1. Click \"Request Blood\"\n2. Enter patient and hospital details\n3. Select blood type and urgency\n4. Submit — our team responds by urgency level",
-      km: "ដើម្បីស្នើសុំឈាម:\n1. ចុច «ស្នើសុំឈាម»\n2. បំពេញព័ត៌មានអ្នកជំងឺ និងមន្ទីរពេទ្យ\n3. ជ្រើសក្រុមឈាម និងកម្រិតបន្ទាន់\n4. ដាក់ស្នើ — ក្រុមការងាររបស់យើងនឹងឆ្លើយតប",
-      vi: "Để yêu cầu máu:\n1. Nhấn «Yêu Cầu Máu»\n2. Nhập thông tin bệnh nhân và bệnh viện\n3. Chọn nhóm máu và mức độ khẩn cấp\n4. Gửi — đội ngũ chúng tôi phản hồi theo mức độ khẩn cấp",
+      en: "To request blood:\n1. Sign in ([Login](/login)), then open [Request Blood](/requests)\n2. Enter patient and hospital details\n3. Select blood type and urgency\n4. Submit — our team responds by urgency level",
+      km: "ដើម្បីស្នើសុំឈាម:\n1. ចូលគណនី ([Login](/login)) រួចបើក [Request Blood](/requests)\n2. បំពេញព័ត៌មានអ្នកជំងឺ និងមន្ទីរពេទ្យ\n3. ជ្រើសក្រុមឈាម និងកម្រិតបន្ទាន់\n4. ដាក់ស្នើ — ក្រុមការងាររបស់យើងនឹងឆ្លើយតប",
+      vi: "Để yêu cầu máu:\n1. Đăng nhập ([Login](/login)), rồi mở [Request Blood](/requests)\n2. Nhập thông tin bệnh nhân và bệnh viện\n3. Chọn nhóm máu và mức độ khẩn cấp\n4. Gửi — đội ngũ chúng tôi phản hồi theo mức độ khẩn cấp",
     },
   },
   {

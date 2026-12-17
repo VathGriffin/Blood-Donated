@@ -3,7 +3,6 @@ import { useCallback, useRef, useState } from 'react';
 import axios from 'axios';
 import API_BASE from '@/lib/config';
 import { askAssistant } from '@/lib/chat-client';
-import { detectLanguage } from '@/lib/chatbot-kb';
 
 let nextId = 0;
 const newId = () => `m${Date.now().toString(36)}-${(nextId += 1)}`;
@@ -34,10 +33,9 @@ export default function useAssistantChat({ token, email, lang: siteLang }) {
   const historyOf = (list) => list.filter((m) => !m.kind && m.content).map(({ role, content }) => ({ role, content }));
 
   const ask = useCallback(async (content, before, replaceId) => {
-    // Reply in the site language unless the question is plainly written in Khmer or Vietnamese.
-    const detected = detectLanguage(content);
-    const lang = detected !== 'en' ? detected : siteLang;
-    const reply = await askAssistant({ history: historyOf(before), content, lang, token });
+    // The reply follows the language the question is written in; the site language is only the
+    // fallback for messages with no words (see replyLanguage in lib/chatbot-kb.js).
+    const reply = await askAssistant({ history: historyOf(before), content, lang: siteLang, token });
     const message = {
       id: replaceId || newId(), role: 'assistant', at: new Date(), content: reply.content,
       offline: reply.offline, failed: reply.offline && !reply.unconfigured, question: content,

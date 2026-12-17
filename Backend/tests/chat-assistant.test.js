@@ -195,8 +195,9 @@ describe('speed', () => {
   });
 
   test('the cache is not shared across languages, users or mid-conversation turns', async () => {
-    await ask({ message: 'hi' });
-    await ask({ message: 'hi', lang: 'km' });
+    // "56" has no words, so the chat language picks the reply language (and the cache entry).
+    await ask({ message: '56' });
+    await ask({ message: '56', lang: 'km' });
     await ask({ message: 'hi' }, signDonor({ id: '64b000000000000000000001', email: 'jane@test.com', fullName: 'Jane' }));
     await ask({ message: 'hi', history: [{ role: 'user', content: 'x' }, { role: 'assistant', content: 'y' }] });
     await ask({ message: 'hi', history: [{ role: 'user', content: 'x' }, { role: 'assistant', content: 'y' }] });
@@ -237,10 +238,24 @@ describe('the prompt matches the real site', () => {
     expect(buildContext()).toMatch(/NOT signed in/);
   });
 
-  test('tells the model to reply in the language chosen in the chat, whatever the message is written in', async () => {
+  test.each([
+    ['តើខ្ញុំអាចបរិច្ចាគឈាមបានទេ?', 'en', 'Khmer'],
+    ['Tôi có thể hiến máu không?', 'en', 'Vietnamese'],
+    ['TÔI MUỐN HIẾN MÁU', 'km', 'Vietnamese'],
+    ['Can I donate blood?', 'km', 'English'],
+    ['Can I donate blood?', 'vi', 'English'],
+  ])('replies in the language the message is written in: %s (chat set to %s) → %s', async (message, lang, expected) => {
     mockGenerate.mockResolvedValue(textReply('ok'));
-    await ask({ message: 'hello', lang: 'km' });
-    expect(sentToGemini().config.systemInstruction).toMatch(/Reply language: Khmer\. Write the whole reply in Khmer\./);
-    expect(buildContext({ lang: 'xx' })).not.toMatch(/Reply language/);
+    await ask({ message, lang });
+    expect(sentToGemini().config.systemInstruction).toMatch(new RegExp(`Reply language: ${expected} \\(the user's message`));
+  });
+
+  test('uses the chat language only when the message has no words to go by', () => {
+    expect(buildContext({ message: 'O+ ?', lang: 'km' })).toMatch(/Reply language: Khmer \(chosen in the chat\)/);
+    expect(buildContext({ message: '56', lang: 'xx' })).not.toMatch(/Reply language/);
+  });
+
+  test('lets the model answer accent-free Vietnamese in Vietnamese', () => {
+    expect(buildContext({ message: 'hien mau o dau', lang: 'en' })).toMatch(/Vietnamese typed without accents/);
   });
 });
