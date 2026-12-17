@@ -3,6 +3,7 @@ const messages = {
   en: {
     relative: { now: 'now', past: '{amount} ago', future: 'in {amount}', units: { year: { one: '{count} year', other: '{count} years' }, month: { one: '{count} month', other: '{count} months' }, week: { one: '{count} week', other: '{count} weeks' }, day: { one: '{count} day', other: '{count} days' }, hour: { one: '{count} hour', other: '{count} hours' }, minute: { one: '{count} minute', other: '{count} minutes' }, second: { one: '{count} second', other: '{count} seconds' } } },
     loadingPage: 'Loading page',
+    backToTop: 'Back to top',
     notFound: { title: 'Page Not Found', text: 'The page you’re looking for doesn’t exist. It may have been moved or the link is incorrect.', home: 'Back to Home' },
     brandTagline: 'Save Lives Together',
     dashboardTagline: 'Intelligent Blood Donation Management',
@@ -27,6 +28,7 @@ const messages = {
   km: {
     relative: { now: 'ឥឡូវនេះ', past: '{amount}មុន', future: 'ក្នុងរយៈពេល {amount}', units: { year: { one: '{count} ឆ្នាំ', other: '{count} ឆ្នាំ' }, month: { one: '{count} ខែ', other: '{count} ខែ' }, week: { one: '{count} សប្ដាហ៍', other: '{count} សប្ដាហ៍' }, day: { one: '{count} ថ្ងៃ', other: '{count} ថ្ងៃ' }, hour: { one: '{count} ម៉ោង', other: '{count} ម៉ោង' }, minute: { one: '{count} នាទី', other: '{count} នាទី' }, second: { one: '{count} វិនាទី', other: '{count} វិនាទី' } } },
     loadingPage: 'កំពុងផ្ទុកទំព័រ',
+    backToTop: 'ត្រឡប់ទៅខាងលើ',
     notFound: { title: 'រកមិនឃើញទំព័រ', text: 'ទំព័រដែលអ្នកកំពុងស្វែងរកមិនមានទេ។ វាប្រហែលជាត្រូវបានផ្លាស់ទី ឬតំណមិនត្រឹមត្រូវ។', home: 'ត្រឡប់ទៅទំព័រដើម' },
     brandTagline: 'រួមគ្នាជួយសង្គ្រោះជីវិត',
     dashboardTagline: 'ប្រព័ន្ធគ្រប់គ្រងការបរិច្ចាគឈាមឆ្លាតវៃ',
@@ -51,6 +53,7 @@ const messages = {
   vi: {
     relative: { now: 'bây giờ', past: '{amount} trước', future: 'sau {amount}', units: { year: { one: '{count} năm', other: '{count} năm' }, month: { one: '{count} tháng', other: '{count} tháng' }, week: { one: '{count} tuần', other: '{count} tuần' }, day: { one: '{count} ngày', other: '{count} ngày' }, hour: { one: '{count} giờ', other: '{count} giờ' }, minute: { one: '{count} phút', other: '{count} phút' }, second: { one: '{count} giây', other: '{count} giây' } } },
     loadingPage: 'Đang tải trang',
+    backToTop: 'Lên đầu trang',
     notFound: { title: 'Không tìm thấy trang', text: 'Trang bạn tìm không tồn tại. Có thể trang đã được chuyển hoặc liên kết không đúng.', home: 'Về trang chủ' },
     brandTagline: 'Cùng nhau cứu sống sinh mạng',
     dashboardTagline: 'Quản lý hiến máu thông minh',

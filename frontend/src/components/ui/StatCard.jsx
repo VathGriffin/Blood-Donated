@@ -4,12 +4,13 @@ import Link from 'next/link';
 import { Box, Paper, Skeleton, Typography, alpha, useTheme } from '@mui/material';
 import { Sparkline, TrendChip } from './Trend';
 import { useT } from '@/i18n/I18nProvider';
+import CountUp from '@/components/motion/CountUp';
 
 /**
  * KPI tile: tinted icon tile, small label, big number and an optional hint line.
  * `tone` is one of primary | success | warning | error | info | neutral; `color` (a hex
  * value) overrides it with a fixed accent. With `href` the whole card is a link;
- * `loading` swaps the value for a skeleton.
+ * `loading` swaps the value for a skeleton; a numeric value counts up when it appears or changes.
  *
  * Pass `trend` to add a footer and sparkline: one metric from /api/stats/trends
  * ({ current, previous, change, series }), `undefined` while loading, or `null` when
@@ -82,7 +83,7 @@ function StatCard({ label, value, icon, hint, tone = 'primary', color, href, loa
         {loading ? (
           <Skeleton variant="text" width={64} height={44} />
         ) : (
-          <Typography sx={{ fontSize: decorated ? { xs: '2rem', md: '2.4rem' } : '1.9rem', fontWeight: 800, lineHeight: 1.15, letterSpacing: '-0.02em', mt: 0.25 }}>{value ?? '—'}</Typography>
+          <Typography sx={{ fontSize: decorated ? { xs: '2rem', md: '2.4rem' } : '1.9rem', fontWeight: 800, lineHeight: 1.15, letterSpacing: '-0.02em', mt: 0.25 }}><CountUp value={value ?? '—'} /></Typography>
         )}
         {hint && <Typography variant="caption" color="text.secondary" component="div" noWrap>{hint}</Typography>}
         {/* The trend counts additions in the selected range vs the equally long period before it. */}

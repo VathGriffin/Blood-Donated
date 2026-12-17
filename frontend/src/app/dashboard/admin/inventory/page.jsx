@@ -1,4 +1,5 @@
 'use client';
+import CountUp from "@/components/motion/CountUp";
 import { useI18n } from '@/i18n/I18nProvider';
 import { translateServerMessage } from '@/lib/api-error';
 import { useState, useEffect, useCallback } from "react";
@@ -171,7 +172,7 @@ export default function Inventory() {
                 <BloodtypeIcon sx={{ fontSize: 20, color: s.color }} />
               </Box>
               <Typography sx={{ fontSize: "1.8rem", fontWeight: 800, letterSpacing: "-0.03em", color: s.color, lineHeight: 1 }}>
-                {s.value}
+                <CountUp value={s.value} />
               </Typography>
               <Typography variant="caption" color="text.secondary" mt={0.4} display="block">{s.label}</Typography>
             </Paper>
@@ -278,7 +279,7 @@ export default function Inventory() {
           <Button onClick={() => setEditItem(null)} color="inherit" sx={{ borderRadius: "10px", textTransform: "none" }}>
             {t('adm.inv.cancel')}
           </Button>
-          <Button onClick={handleSave} variant="contained" color="error" disabled={saving}
+          <Button loading={saving} loadingPosition="start" onClick={handleSave} variant="contained" color="error" disabled={saving}
             startIcon={<CheckCircleIcon fontSize="small" />}
             sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 700 }}>
             {saving ? t('adm.inv.saving') : t('adm.inv.saveChanges')}

@@ -260,7 +260,7 @@ export default function HospitalAppointments() {
           <EmptyState icon={<WarningAmber />} title={t('hosp.appts.couldnTLoadAppointments')} description={apiErrorMessage(loadError, t('hosp.appts.loadFailed'))}
             action={<Button size="small" variant="contained" startIcon={<Refresh />} onClick={load}>{t('hosp.appts.tryAgain')}</Button>} />
         ) : isMobile ? (
-          <Box sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <Box key={tab} sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5, animation: (t) => `bl-fade-in ${t.custom.motion.base} both` }}>
             {loading ? [0, 1, 2].map((i) => <Skeleton key={i} variant="rounded" height={120} />)
               : filtered.length === 0 ? empty : pageRows.map((a) => (
                 <Paper key={a._id} variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
@@ -287,7 +287,7 @@ export default function HospitalAppointments() {
                 ))}
               </TableRow>
             </TableHead>
-            <TableBody>
+            <TableBody key={tab} sx={{ animation: (t) => `bl-fade-in ${t.custom.motion.base} both` }}>
               {loading ? [0, 1, 2, 3].map((i) => (
                 <TableRow key={i}><TableCell colSpan={5}><Skeleton variant="rounded" height={36} /></TableCell></TableRow>
               )) : filtered.length === 0 ? (

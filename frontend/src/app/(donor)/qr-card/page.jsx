@@ -176,7 +176,7 @@ export default function QRCardPage() {
                 onClick={() => setBigQr(true)} sx={actionSx}>
                 {t('donor.qr.show')}
               </Button>
-              <Button variant="outlined" startIcon={<DownloadIcon />} disabled={!canExport || downloading}
+              <Button loading={downloading} loadingPosition="start" variant="outlined" startIcon={<DownloadIcon />} disabled={!canExport || downloading}
                 onClick={handleDownload} sx={actionSx}>
                 {downloading ? t('donor.qr.preparing') : t('donor.qr.download')}
               </Button>

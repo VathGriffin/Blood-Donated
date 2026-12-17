@@ -1,4 +1,5 @@
 'use client';
+import CountUp from "@/components/motion/CountUp";
 import { useI18n } from '@/i18n/I18nProvider';
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -116,7 +117,7 @@ function SummaryCard({ label, value, icon: Icon, tone, active, loading, onClick 
           <Skeleton variant="text" width={56} height={40} />
         ) : (
           <Typography sx={{ fontSize: "1.75rem", fontWeight: 800, lineHeight: 1.2, letterSpacing: "-0.02em", mt: 0.25 }}>
-            {value}
+            <CountUp value={value} />
           </Typography>
         )}
       </Box>
@@ -610,7 +611,7 @@ const ManageAppointments = () => {
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5 }}>
           <Button variant="outlined" onClick={() => setDeleting(null)} disabled={busy} autoFocus>{t('adm.appts.keepIt')}</Button>
-          <Button variant="contained" color="error" onClick={confirmDelete} disabled={busy}>
+          <Button loading={busy} loadingPosition="start" variant="contained" color="error" onClick={confirmDelete} disabled={busy}>
             {busy ? t('adm.appts.deleting') : t('adm.appts.delete')}
           </Button>
         </DialogActions>

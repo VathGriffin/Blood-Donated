@@ -12,6 +12,7 @@ import CommunitySection from "./_components/CommunitySection";
 import BloodSupplySection from "./_components/BloodSupplySection";
 import EligibilitySection from "./_components/EligibilitySection";
 import Reveal from "@/components/motion/Reveal";
+import CountUp from "@/components/motion/CountUp";
 import { useI18n } from "@/i18n/I18nProvider";
 import FavoriteIcon from "@mui/icons-material/Favorite";
 import GroupsIcon from "@mui/icons-material/Groups";
@@ -44,26 +45,6 @@ const FALLBACK_PROFILES = [
     photo: "https://i.pravatar.cc/640?img=32", bloodType: "B+", donations: 2, kind: "partner" },
 ];
 
-// Counts 0 → target with an ease-out curve, so the number slows down as it lands.
-function useCountUp(target, duration = 2000, active = false) {
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    if (!active) return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { setCount(target); return; }
-    let start = null;
-    let frame;
-    const tick = (ts) => {
-      if (start === null) start = ts;
-      const p = Math.min((ts - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - p, 3);
-      setCount(p < 1 ? Math.floor(eased * target) : target);
-      if (p < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [target, duration, active]);
-  return count;
-}
 
 
 // `key`: the card's text under home.why / home.how in i18n/messages/home.js.
@@ -81,13 +62,6 @@ const HOW = [
   { icon: <FavoriteIcon />,      key: "save" },
 ];
 
-
-// Animated number that counts up once `active` turns true.
-function CountUp({ value, active }) {
-  const n = useCountUp(value, 1600, active);
-  const { formatNumber } = useI18n();
-  return <>{formatNumber(active ? n : 0)}</>;
-}
 
 function SectionHeading({ title, subtitle, light }) {
   return (
@@ -347,7 +321,7 @@ export default function Home() {
               <Box sx={{ ...iconCircle(52), width: { xs: 44, sm: 52 }, height: { xs: 44, sm: 52 }, "& svg": { fontSize: { xs: 22, sm: 26 } } }}>{s.icon}</Box>
               <Box sx={{ minWidth: 0 }}>
                 <Typography sx={{ fontSize: { xs: "1.4rem", md: "1.8rem" }, fontWeight: 800, lineHeight: 1.1, letterSpacing: "-0.02em", color: "primary.main" }}>
-                  {s.value == null ? "—" : <CountUp value={s.value} active={statsOn} />}
+                  {s.value == null ? "—" : <CountUp value={s.value} active={statsOn} duration={1600} format={formatNumber} />}
                 </Typography>
                 <Typography sx={{ fontSize: { xs: "0.875rem", sm: "0.9rem" }, fontWeight: fontWeight.medium, lineHeight: 1.5, color: "text.secondary" }}>{s.label}</Typography>
               </Box>

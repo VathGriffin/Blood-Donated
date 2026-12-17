@@ -228,8 +228,8 @@ export default function MyAppointmentsPage() {
           ))}
         </Tabs>
 
-        <Box id="appt-panel" role="tabpanel" aria-labelledby={`appt-tab-${tab}`} aria-busy={status === 'loading'}
-          sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box key={tab} id="appt-panel" role="tabpanel" aria-labelledby={`appt-tab-${tab}`} aria-busy={status === 'loading'}
+          sx={{ display: 'flex', flexDirection: 'column', gap: 2, animation: (t) => `bl-fade-in ${t.custom.motion.base} both` }}>
           {status === 'loading' ? (
             <><CardSkeleton /><CardSkeleton /></>
           ) : status === 'error' ? (

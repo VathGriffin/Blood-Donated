@@ -3,6 +3,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import ChatBotWrapper from '@/components/chat/ChatBotWrapper';
 import CookieConsent from '@/components/layout/CookieConsent';
+import BackToTop from '@/components/motion/BackToTop';
 import { Box, useTheme } from '@mui/material';
 
 export default function PublicLayout({ children }) {
@@ -23,6 +24,8 @@ export default function PublicLayout({ children }) {
       </Box>
       <Footer />
       <ChatBotWrapper />
+      {/* Sits just above the chat launcher (bottom 16/24px, 50/54px tall). */}
+      <BackToTop bottom={{ xs: 78, sm: 90 }} />
       <CookieConsent />
     </Box>
   );

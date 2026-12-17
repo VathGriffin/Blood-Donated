@@ -333,7 +333,7 @@ export default function AdminHospitals() {
           ))}
         </TableRow>
       </TableHead>
-      <TableBody>
+      <TableBody sx={{ animation: (t) => `bl-fade-in ${t.custom.motion.base} both` }}>
         {filteredHospitals.map((h) => (
           <TableRow key={h._id} hover>
             <TableCell sx={{ py: 1.25, maxWidth: 320 }}>
@@ -381,7 +381,7 @@ export default function AdminHospitals() {
           {['name', 'hospital', 'added', 'actions'].map((h) => <TableCell key={h} align={h === 'actions' ? 'right' : 'left'} sx={{ py: 1.5 }}>{t(`adm.hospitals.cols.${h}`)}</TableCell>)}
         </TableRow>
       </TableHead>
-      <TableBody>
+      <TableBody sx={{ animation: (t) => `bl-fade-in ${t.custom.motion.base} both` }}>
         {filteredStaff.map((s) => (
           <TableRow key={s._id} hover>
             <TableCell sx={{ py: 1.25 }}>

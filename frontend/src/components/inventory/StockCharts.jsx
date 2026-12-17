@@ -1,4 +1,5 @@
 'use client';
+import useChartMotion from '@/components/motion/useChartMotion';
 import { useI18n, useT } from '@/i18n/I18nProvider';
 import { memo } from 'react';
 import { Box, Typography, useTheme } from '@mui/material';
@@ -31,6 +32,7 @@ function StockTooltip({ active, payload }) {
 /** Units per blood type, each bar coloured by stock level. `stock` = completeByType(...). */
 export const StockBarChart = memo(function StockBarChart({ stock }) {
   const theme = useTheme();
+  const chartMotion = useChartMotion();
   const t = useT();
   const tick = { fill: theme.palette.text.secondary, fontSize: 12 };
   const axisTitle = { fill: theme.palette.text.secondary, fontSize: 11, fontWeight: 600 };
@@ -69,7 +71,7 @@ export const StockBarChart = memo(function StockBarChart({ stock }) {
             label={{ value: t('shared.charts.units'), angle: -90, position: 'insideLeft', offset: 10, style: { ...axisTitle, textAnchor: 'middle' } }}
           />
           <ChartTooltip cursor={{ fill: theme.palette.action.hover, radius: 8 }} content={<StockTooltip />} />
-          <Bar dataKey="units" radius={[8, 8, 0, 0]} maxBarSize={60} shape={barShape}>
+          <Bar {...chartMotion} dataKey="units" radius={[8, 8, 0, 0]} maxBarSize={60} shape={barShape}>
             {stock.map((i) => <Cell key={i.bloodType} fill={`url(#stock-${i.status})`} />)}
             <LabelList
               dataKey="units"

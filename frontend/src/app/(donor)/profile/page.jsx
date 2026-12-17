@@ -514,7 +514,7 @@ export default function ProfilePage() {
           </Button>
         </Box>
 
-        <Box role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} sx={{ p: { xs: 1.75, sm: 3 } }}>
+        <Box key={tab} role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} sx={{ p: { xs: 1.75, sm: 3 }, animation: (t) => `bl-fade-in ${t.custom.motion.base} both` }}>
           {/* Filters + search */}
           <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', mb: 2.5 }}>
             {isHistory ? (

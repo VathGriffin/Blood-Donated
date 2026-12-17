@@ -241,7 +241,7 @@ const Header = () => {
         <Divider sx={{ borderColor: isDark ? "#334155" : "#E2E8F0" }} />
 
         <List sx={{ pt: 1.5, px: 1.5 }}>
-          {sections.map(({ key, path }) => {
+          {sections.map(({ key, path }, i) => {
             const active = isActive(path);
             const label = t(`nav.${key}`);
             return (
@@ -250,6 +250,8 @@ const Header = () => {
                 <ListItem sx={{
                   backgroundColor: active ? "rgba(201,29,50,0.08)" : "transparent",
                   borderRadius: "10px", mb: 0.5, py: 1, px: 1.5,
+                  // Links ease in one after another as the drawer opens.
+                  animation: `bl-rise-in .24s ease-out ${80 + i * 30}ms both`,
                   transition: "background-color 0.15s ease",
                   "&:hover": { backgroundColor: active ? "rgba(201,29,50,0.08)" : isDark ? "rgba(255,255,255,0.04)" : "#FFF1F2" },
                 }}>

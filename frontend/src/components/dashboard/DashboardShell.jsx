@@ -10,6 +10,7 @@ import { useDashboardSession } from '@/hooks/useDashboardSession';
 import { useDashboardNotifications } from '@/hooks/useDashboardNotifications';
 import { ROLE_CONFIG, ROLES } from '@/lib/navigation';
 import { useT } from '@/i18n/I18nProvider';
+import BackToTop from '@/components/motion/BackToTop';
 
 // Shown instead of the page while the session is being checked or a redirect is in
 // flight — protected content is never rendered before the server confirms the role.
@@ -127,6 +128,7 @@ export default function DashboardShell({ role, children }) {
           {children}
         </Box>
       </Box>
+      <BackToTop />
     </Box>
   );
 }

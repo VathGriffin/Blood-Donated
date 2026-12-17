@@ -278,8 +278,8 @@ export default function MyRequestsPage() {
           </Button>
         </Box>
 
-        <Box id="req-panel" role="tabpanel" aria-labelledby={`req-tab-${tab}`} aria-busy={status === 'loading'}
-          sx={{ px: { xs: 1.5, sm: 2 }, pb: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Box key={tab} id="req-panel" role="tabpanel" aria-labelledby={`req-tab-${tab}`} aria-busy={status === 'loading'}
+          sx={{ px: { xs: 1.5, sm: 2 }, pb: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 1.5, animation: (t) => `bl-fade-in ${t.custom.motion.base} both` }}>
           {ready && requests.length > 0 && (
             <Box aria-live="polite" sx={{ color: 'text.secondary', fontSize: '0.84rem' }}>
               {t('donor.mreq.showing', { shown: shown.length, count: requests.length })}

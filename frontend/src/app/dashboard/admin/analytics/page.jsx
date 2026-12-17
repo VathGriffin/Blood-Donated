@@ -1,4 +1,6 @@
 'use client';
+import CountUp from '@/components/motion/CountUp';
+import useChartMotion from '@/components/motion/useChartMotion';
 import { statusLabel } from '@/components/ui/StatusBadge';
 import { translateServerMessage } from '@/lib/api-error';
 import { currentIntlLocale } from '@/i18n/config';
@@ -47,7 +49,7 @@ function StatCard({ icon, label, value, sub, color, loading }) {
         </Typography>
         {loading ? <Skeleton width={80} height={36} /> : (
           <Typography sx={{ fontSize: '1.8rem', fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1.1, color }}>
-            {typeof value === 'number' ? value.toLocaleString() : value}
+            <CountUp value={value} format={(n) => n.toLocaleString()} />
           </Typography>
         )}
         {sub && <Typography variant='caption' color='text.secondary' display='block' mt={0.3}>{sub}</Typography>}
@@ -58,6 +60,7 @@ function StatCard({ icon, label, value, sub, color, loading }) {
 
 export default function Analytics() {
   const { t, rich, lang } = useI18n();
+  const chartMotion = useChartMotion();
   const theme  = useTheme();
   const isDark = theme.palette.mode === 'dark';
   const { token } = useAuth();
@@ -176,8 +179,8 @@ export default function Analytics() {
                   <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
                   <Tooltip contentStyle={{ borderRadius: 10, fontSize: 12, border: `1px solid ${border}`, backgroundColor: card }} />
                   <Legend />
-                  <Area type='monotone' dataKey='donors' name={t('adm.analytics.series.newDonors')} stroke='#2563eb' strokeWidth={2} fill='url(#gDonors)' dot={false} />
-                  <Area type='monotone' dataKey='requests' name={t('adm.analytics.series.requests')} stroke='#C91D32' strokeWidth={2} fill='url(#gRequests)' dot={false} />
+                  <Area type='monotone' {...chartMotion} dataKey='donors' name={t('adm.analytics.series.newDonors')} stroke='#2563eb' strokeWidth={2} fill='url(#gDonors)' dot={false} />
+                  <Area type='monotone' {...chartMotion} dataKey='requests' name={t('adm.analytics.series.requests')} stroke='#C91D32' strokeWidth={2} fill='url(#gRequests)' dot={false} />
                 </AreaChart>
               </ResponsiveContainer>
             )}
@@ -194,7 +197,7 @@ export default function Analytics() {
             {loading ? <Skeleton variant='circular' width={180} height={180} sx={{ mx: 'auto' }} /> : (
               <ResponsiveContainer width='100%' height={220}>
                 <PieChart>
-                  <Pie data={(ch.requestsByStatus || []).map((d) => ({ ...d, label: statusLabel(t, d.status) }))} dataKey='count' nameKey='label' cx='50%' cy='50%'
+                  <Pie {...chartMotion} data={(ch.requestsByStatus || []).map((d) => ({ ...d, label: statusLabel(t, d.status) }))} dataKey='count' nameKey='label' cx='50%' cy='50%'
                     innerRadius={55} outerRadius={85} paddingAngle={3}>
                     {(ch.requestsByStatus || []).map((entry, i) => (
                       <Cell key={i} fill={STATUS_COLORS[String(entry.status).toLowerCase()] || "#94A3B8"} />
@@ -224,7 +227,7 @@ export default function Analytics() {
                   <XAxis dataKey='bloodType' tick={{ fontSize: 11, fontWeight: 700 }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
                   <Tooltip contentStyle={{ borderRadius: 10, fontSize: 12, border: `1px solid ${border}`, backgroundColor: card }} />
-                  <Bar dataKey='count' name={t('adm.analytics.series.donors')} radius={[5, 5, 0, 0]}>
+                  <Bar {...chartMotion} dataKey='count' name={t('adm.analytics.series.donors')} radius={[5, 5, 0, 0]}>
                     {(ch.donorsByBloodType || []).map((_, i) => (
                       <Cell key={i} fill={BLOOD_COLORS[i % BLOOD_COLORS.length]} />
                     ))}
@@ -247,7 +250,7 @@ export default function Analytics() {
                   <XAxis dataKey='bloodType' tick={{ fontSize: 11, fontWeight: 700 }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
                   <Tooltip contentStyle={{ borderRadius: 10, fontSize: 12, border: `1px solid ${border}`, backgroundColor: card }} />
-                  <Bar dataKey='units' name={t('adm.analytics.series.units')} radius={[5, 5, 0, 0]}>
+                  <Bar {...chartMotion} dataKey='units' name={t('adm.analytics.series.units')} radius={[5, 5, 0, 0]}>
                     {(ch.inventory || []).map((entry, i) => (
                       <Cell key={i} fill={
                         entry.status === 'critical' || entry.status === 'empty' ? '#C91D32' :

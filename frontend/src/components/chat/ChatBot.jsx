@@ -32,6 +32,7 @@ import API_BASE from "@/lib/config";
 import ChatMessage, { replyLinks } from "./ChatMessage";
 import { CHAT_TEXT, LANGS } from "./chat-i18n";
 import useChatLanguage from "./useChatLanguage";
+import usePrefersReducedMotion from "@/components/motion/usePrefersReducedMotion";
 
 // BloodLife palette (same values as lib/design-tokens.js).
 const C = {
@@ -133,6 +134,9 @@ export default function ChatBot() {
   const isDark = theme.palette.mode === "dark";
   const isPhone = useMediaQuery(theme.breakpoints.down("sm"));
   const [open, setOpen] = useState(false);
+  // True for the moment the panel animates out after closing (skipped with reduced motion).
+  const [closing, setClosing] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
   const [messages, setMessages] = useState([]); // { role, content, time, offline?, suggestions? }
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -274,8 +278,15 @@ export default function ChatBot() {
     setHasNew(false);
     setWelcomeTime(Date.now());
   };
-  const minimize = () => { setOpen(false); fabRef.current?.focus(); };
+  const hide = () => { if (!reducedMotion) setClosing(true); setOpen(false); };
+  const minimize = () => { hide(); fabRef.current?.focus(); };
   const closeAndClear = () => { minimize(); clearConversation(); setInput(""); };
+  useEffect(() => {
+    if (open) { setClosing(false); return undefined; }
+    if (!closing) return undefined;
+    const timer = setTimeout(() => setClosing(false), 160);
+    return () => clearTimeout(timer);
+  }, [open, closing]);
 
   const ui = CHAT_TEXT[lang] || CHAT_TEXT.en;
   const last = messages[messages.length - 1];
@@ -310,7 +321,7 @@ export default function ChatBot() {
   // Assistant row: avatar, bubble, and the time beside the bubble. A plain function, not a
   // component, so rows aren't remounted on every render.
   const assistantRow = ({ key, children, time, bg, footer }) => (
-    <Box key={key} sx={{ display: "flex", alignItems: "flex-start", gap: 1.25 }}>
+    <Box key={key} sx={{ display: "flex", alignItems: "flex-start", gap: 1.25, animation: "chatMsgIn .22s ease-out both" }}>
       <BotAvatar size={isPhone ? 34 : 40} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Box sx={{ display: "flex", alignItems: "flex-end", gap: 1 }}>
@@ -328,6 +339,9 @@ export default function ChatBot() {
     <>
       <style>{`
         @keyframes chatPanelIn { from { opacity: 0; transform: translateY(16px) scale(0.98); } to { opacity: 1; transform: none; } }
+        @keyframes chatPanelOut { to { opacity: 0; transform: translateY(12px) scale(0.98); } }
+        @keyframes chatMsgIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        @keyframes chatFade { from { opacity: 0; } to { opacity: 1; } }
         @keyframes chatDot { 0%, 80%, 100% { transform: translateY(0); opacity: 0.35; } 40% { transform: translateY(-4px); opacity: 1; } }
         @media (prefers-reduced-motion: reduce) { .bl-chat-anim, .bl-chat-anim * { animation: none !important; } }
       `}</style>
@@ -339,7 +353,7 @@ export default function ChatBot() {
             ref={fabRef}
             component="button"
             type="button"
-            onClick={() => setOpen((v) => !v)}
+            onClick={() => (open ? hide() : setOpen(true))}
             aria-label={open ? ui.minimize : ui.openAssistant}
             aria-expanded={open}
             aria-controls="bloodlife-chat-panel"
@@ -360,7 +374,7 @@ export default function ChatBot() {
         </Tooltip>
       )}
 
-      {open && (
+      {(open || closing) && (
         <Paper
           id="bloodlife-chat-panel"
           role="dialog"
@@ -378,8 +392,10 @@ export default function ChatBot() {
             display: "flex", flexDirection: "column", overflow: "hidden",
             border: `1px solid ${border}`, bgcolor: panelBg,
             boxShadow: isDark ? "0 24px 64px rgba(0,0,0,0.7)" : "0 24px 64px rgba(16,24,40,0.18), 0 4px 16px rgba(16,24,40,0.06)",
-            animation: "chatPanelIn .25s cubic-bezier(.2,.9,.3,1.2) both",
-          }}>
+            animation: open ? "chatPanelIn .25s cubic-bezier(.2,.9,.3,1.2) both" : "chatPanelOut .16s ease-in forwards",
+            ...(!open && { pointerEvents: "none" }),
+          }}
+          {...(!open && { "aria-hidden": true, inert: true })}>
 
           {/* Header */}
           <Box sx={{
@@ -461,7 +477,7 @@ export default function ChatBot() {
               }}>
 
               {/* Welcome message (part of the widget, not an AI reply) */}
-              <Box lang={lang}>
+              <Box key={`welcome-${lang}`} lang={lang} sx={{ animation: "chatFade .2s ease both" }}>
                 {assistantRow({ time: welcomeTime, bg: softBg, children: (
                   <>
                     <Typography sx={{ fontWeight: 700, fontSize: "0.95rem" }}>{ui.hello}</Typography>
@@ -487,8 +503,8 @@ export default function ChatBot() {
               </Box>
 
               {/* Quick actions — each sends a real question through the normal chat flow */}
-              <Box component="nav" aria-label={ui.quickActions} lang={lang}
-                sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.25 } }}>
+              <Box key={`actions-${lang}`} component="nav" aria-label={ui.quickActions} lang={lang}
+                sx={{ animation: "chatFade .2s ease both", display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.25 } }}>
                 {QUICK_ACTIONS.map((action) => {
                   const Icon = ACTION_ICONS[action.id];
                   return (
@@ -522,7 +538,7 @@ export default function ChatBot() {
                 if (msg.role === "user") {
                   const pending = loading && i === lastUserIndex;
                   return (
-                    <Box key={i} sx={{ display: "flex", justifyContent: "flex-end" }}>
+                    <Box key={i} sx={{ display: "flex", justifyContent: "flex-end", animation: "chatMsgIn .22s ease-out both" }}>
                       <Box sx={{
                         maxWidth: "85%", px: 2, py: 1.25, borderRadius: "18px 18px 6px 18px",
                         background: RED_GRADIENT, color: "#fff", boxShadow: "0 4px 12px rgba(201,29,50,0.22)",

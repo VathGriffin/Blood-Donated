@@ -155,7 +155,7 @@ export default function HospitalRequests() {
                   <TableCell align="right">{t('hosp.reqs.actions')}</TableCell>
                 </TableRow>
               </TableHead>
-              <TableBody>
+              <TableBody key={tab} sx={{ animation: (t) => `bl-fade-in ${t.custom.motion.base} both` }}>
                 {visible.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={9}>

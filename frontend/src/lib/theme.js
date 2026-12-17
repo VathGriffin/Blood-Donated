@@ -168,6 +168,11 @@ export function buildTheme(mode = 'light', { accent = brand, sidebarTokens = sid
             '100%': { transform: 'translateX(100%) scaleX(0.3)' },
           },
           '@keyframes bl-fade-in': { from: { opacity: 0 }, to: { opacity: 1 } },
+          // Small entrances for things that appear in place: alerts, messages, list rows.
+          '@keyframes bl-rise-in': {
+            from: { opacity: 0, transform: 'translateY(4px)' },
+            to: { opacity: 1, transform: 'none' },
+          },
           // Respect the OS "reduce motion" setting everywhere.
           '@media (prefers-reduced-motion: reduce)': {
             '*, *::before, *::after': {
@@ -197,7 +202,7 @@ export function buildTheme(mode = 'light', { accent = brand, sidebarTokens = sid
             fontWeight: 600,
             letterSpacing: '-0.005em',
             boxShadow: 'none',
-            transition: `background-color ${motion.fast}, border-color ${motion.fast}, color ${motion.fast}, transform ${motion.press}`,
+            transition: `background-color ${motion.fast}, border-color ${motion.fast}, color ${motion.fast}, box-shadow ${motion.fast}, transform ${motion.press}`,
             '&:hover': { boxShadow: 'none' },
             '&:active:not(.Mui-disabled)': { transform: 'scale(0.98)' },
           },
@@ -209,7 +214,7 @@ export function buildTheme(mode = 'light', { accent = brand, sidebarTokens = sid
           containedPrimary: {
             backgroundImage: gradients.primary,
             boxShadow: `0 4px 12px ${alpha(accent.primary, 0.22)}`,
-            '&:hover': { backgroundImage: gradients.primaryHover, boxShadow: `0 6px 16px ${alpha(accent.primary, 0.3)}` },
+            '&:hover': { backgroundImage: gradients.primaryHover, boxShadow: `0 6px 16px ${alpha(accent.primary, 0.3)}`, transform: 'translateY(-1px)' },
             '&.Mui-disabled': { backgroundImage: 'none' },
           },
           // Secondary actions: white fill, red border and text.
@@ -258,7 +263,8 @@ export function buildTheme(mode = 'light', { accent = brand, sidebarTokens = sid
         styleOverrides: { root: { '&:not(.MuiInputLabel-root):not(.Mui-focused):not(.Mui-error)': { color: s.textPrimary, fontWeight: 600 } } },
       },
       MuiFormHelperText: {
-        styleOverrides: { root: { marginLeft: 2, marginRight: 2, fontSize: '0.75rem' } },
+        // A validation message fades in rather than popping in under the field.
+        styleOverrides: { root: { marginLeft: 2, marginRight: 2, fontSize: '0.75rem', '&.Mui-error': { animation: `bl-fade-in ${motion.base} both` } } },
       },
       MuiMenu: {
         styleOverrides: {
@@ -288,6 +294,8 @@ export function buildTheme(mode = 'light', { accent = brand, sidebarTokens = sid
             backgroundImage: 'none',
             // Pages that lift or re-border cards on hover get a smooth change for free.
             transition: `box-shadow ${motion.base}, border-color ${motion.base}, transform ${motion.base}`,
+            // A card that is itself a link or button lifts gently on hover; static cards stay put.
+            '&:is(a, button):hover': { transform: 'translateY(-2px)', boxShadow: elevation.md },
           },
         },
       },
@@ -337,7 +345,8 @@ export function buildTheme(mode = 'light', { accent = brand, sidebarTokens = sid
       },
       MuiAlert: {
         styleOverrides: {
-          root: { borderRadius: 12, fontSize: '0.875rem' },
+          // Success and error messages ease in where they appear.
+          root: { borderRadius: 12, fontSize: '0.875rem', animation: `bl-rise-in ${motion.base} both` },
           ...Object.fromEntries(
             ['success', 'warning', 'error', 'info'].map((k) => [
               `standard${k[0].toUpperCase()}${k.slice(1)}`,
