@@ -1,10 +1,12 @@
 const mongoose = require('mongoose');
 
-const connect = (uri = process.env.MONGO_URI || 'mongodb://localhost:27017/blood-donation') => {
+// `options` are passed on to the MongoDB driver.
+const connect = (uri = process.env.MONGO_URI || 'mongodb://localhost:27017/blood-donation', options = {}) => {
   mongoose.set('bufferCommands', false);
   return mongoose
     .connect(uri, {
       serverSelectionTimeoutMS: 5000,
+      ...options,
     })
     .then(() => console.log('✅ MongoDB connected'))
     .catch((err) => {

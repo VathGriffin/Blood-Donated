@@ -3,6 +3,7 @@ process.env.QR_JWT_SECRET = 'test-qr-jwt-secret';
 process.env.NODE_ENV = 'test';
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const mongoose = require('mongoose');
@@ -20,7 +21,9 @@ let mongod;
 beforeAll(async () => {
   uploadsBefore = new Set(listUploads());
   mongod = await MongoMemoryServer.create();
-  await connect(mongod.getUri());
+  // MongoDB driver 7 loads `os` with a dynamic import(), which Jest blocks; without it the
+  // handshake has no client info and the server refuses the connection. Pass it in directly.
+  await connect(mongod.getUri(), { runtimeAdapters: { os } });
 });
 
 afterEach(async () => {

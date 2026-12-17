@@ -25,18 +25,21 @@
     "express-validator": "^7.3.2",
     "helmet": "^8.2.0",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^8.15.0",
+    "mongoose": "^9.13.6",
     "morgan": "^1.11.0",
     "multer": "^2.2.0",
     "nodemailer": "10.3.1",
-    "sanitize-html": "2.17.5"
+    "sanitize-html": "2.19.0"
   },
   "devDependencies": {
+    "@babel/plugin-transform-export-namespace-from": "^7.29.17",
+    "@babel/plugin-transform-modules-commonjs": "^7.29.17",
+    "babel-jest": "^30.5.2",
     "jest": "^30.4.2",
     "mongodb-memory-server": "^11.2.0",
     "supertest": "^7.2.2"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19.0"
   }
 }

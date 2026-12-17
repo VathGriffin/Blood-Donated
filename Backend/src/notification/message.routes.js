@@ -142,7 +142,7 @@ router.delete('/conversation/:userId/:messageId', adminAuth, async (req, res) =>
     const updated = await Message.findOneAndUpdate(
       { _id: messageId, userId, sender: 'admin', senderId: req.admin.id, deletedAt: null },
       { $set: { deletedAt: now, deletedBy: req.admin.id } },
-      { new: true }
+      { returnDocument: 'after' }
     ).lean();
     if (updated) return res.json(present(updated, req.admin.id));
 

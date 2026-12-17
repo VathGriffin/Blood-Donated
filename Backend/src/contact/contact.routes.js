@@ -42,7 +42,7 @@ router.get('/:id', adminAuth, async (req, res) => {
 
 router.put('/:id', adminAuth, async (req, res) => {
   try {
-    res.json(await ContactMessage.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true }));
+    res.json(await ContactMessage.findByIdAndUpdate(req.params.id, req.body, { returnDocument: 'after', runValidators: true }));
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
